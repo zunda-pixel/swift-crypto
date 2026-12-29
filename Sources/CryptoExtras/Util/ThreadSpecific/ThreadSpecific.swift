@@ -86,12 +86,19 @@ final class ThreadSpecificVariable<Value: AnyObject> {
     /// Get the current value for the calling thread.
     private func get() -> Value? {
         guard let raw = self.key.get() else { return nil }
+        #if hasFeature(Embedded)
+        // Embedded Swift cannot cast to a type of another module. Only `set` stores objects here, and all of them are of
+        // type `Value`.
+        let object = Unmanaged<BoxedType>.fromOpaque(raw).takeUnretainedValue().value.1
+        return Unmanaged<Value>.fromOpaque(Unmanaged.passUnretained(object).toOpaque()).takeUnretainedValue()
+        #else
         // parenthesize the return value to silence the cast warning
         return
             (Unmanaged<BoxedType>
             .fromOpaque(raw)
             .takeUnretainedValue()
             .value.1 as! Value)
+        #endif
     }
 
     /// Set the current value for the calling threads. The `currentValue` for all other threads remains unchanged.

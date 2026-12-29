@@ -15,6 +15,9 @@
 #if canImport(CryptoKit)
 @_exported import CryptoKit
 #else
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#endif
 // MARK: - Generated file, do NOT edit
 // any edits of this file WILL be overwritten and thus discarded
 // see section `gyb` in `README` for details.
@@ -79,12 +82,10 @@ public struct SHA256Digest: DigestPrivate {
         return array.prefix(SHA256Digest.byteCount)
     }
 
-#if !hasFeature(Embedded)
     /// A human-readable description of the digest.
     public var description: String {
         return "\("SHA256") digest: \(toArray().hexString)"
     }
-#endif
 
     /// Hashes the essential components of the digest by feeding them into the
     /// given hash function.
@@ -164,12 +165,10 @@ public struct SHA384Digest: DigestPrivate {
         return array.prefix(SHA384Digest.byteCount)
     }
 
-#if !hasFeature(Embedded)
     /// A human-readable description of the digest.
     public var description: String {
         return "\("SHA384") digest: \(toArray().hexString)"
     }
-#endif
 
     /// Hashes the essential components of the digest by feeding them into the
     /// given hash function.
@@ -251,12 +250,10 @@ public struct SHA512Digest: DigestPrivate {
         return array.prefix(SHA512Digest.byteCount)
     }
 
-#if !hasFeature(Embedded)
     /// A human-readable description of the digest.
     public var description: String {
         return "\("SHA512") digest: \(toArray().hexString)"
     }
-#endif
 
     /// Hashes the essential components of the digest by feeding them into the
     /// given hash function.
@@ -333,12 +330,10 @@ public struct SHA1Digest: DigestPrivate {
         return array.prefix(SHA1Digest.byteCount)
     }
 
-#if !hasFeature(Embedded)
     /// A human-readable description of the digest.
     public var description: String {
         return "\("SHA1") digest: \(toArray().hexString)"
     }
-#endif
 
     /// Hashes the essential components of the digest by feeding them into the
     /// given hash function.
@@ -414,12 +409,10 @@ public struct MD5Digest: DigestPrivate {
         return array.prefix(MD5Digest.byteCount)
     }
 
-#if !hasFeature(Embedded)
     /// A human-readable description of the digest.
     public var description: String {
         return "\("MD5") digest: \(toArray().hexString)"
     }
-#endif
 
     /// Hashes the essential components of the digest by feeding them into the
     /// given hash function.
@@ -500,12 +493,10 @@ public struct SHA3_256Digest: DigestPrivate {
         return array.prefix(upTo: SHA3_256Digest.byteCount)
     }
 
-#if !hasFeature(Embedded)
     /// A human-readable description of the digest.
     public var description: String {
         return "\("SHA3_256") digest: \(toArray().hexString)"
     }
-#endif
 
     /// Hashes the essential components of the digest by feeding them into the
     /// given hash function.
@@ -583,12 +574,10 @@ public struct SHA3_384Digest: DigestPrivate {
         return array.prefix(upTo: SHA3_384Digest.byteCount)
     }
 
-#if !hasFeature(Embedded)
     /// A human-readable description of the digest.
     public var description: String {
         return "\("SHA3_384") digest: \(toArray().hexString)"
     }
-#endif
 
     /// Hashes the essential components of the digest by feeding them into the
     /// given hash function.
@@ -668,12 +657,10 @@ public struct SHA3_512Digest: DigestPrivate {
         return array.prefix(upTo: SHA3_512Digest.byteCount)
     }
 
-#if !hasFeature(Embedded)
     /// A human-readable description of the digest.
     public var description: String {
         return "\("SHA3_512") digest: \(toArray().hexString)"
     }
-#endif
 
     /// Hashes the essential components of the digest by feeding them into the
     /// given hash function.

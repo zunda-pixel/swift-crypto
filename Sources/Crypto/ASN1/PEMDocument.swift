@@ -16,7 +16,9 @@
 @_exported import CryptoKit
 #else
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -27,7 +29,21 @@ extension ASN1 {
     struct PEMDocument {
         private static let lineLength = 64
 
-        var type: String
+        /// The type of the content. This compares bytes, because comparing strings needs Unicode tables, which
+        /// Embedded Swift leaves out.
+        struct Discriminator: Equatable, ExpressibleByStringLiteral {
+            var name: String
+
+            init(stringLiteral value: String) {
+                self.name = value
+            }
+
+            static func == (lhs: Discriminator, rhs: Discriminator) -> Bool {
+                lhs.name.utf8.elementsEqual(rhs.name.utf8)
+            }
+        }
+
+        var type: Discriminator
 
         var derBytes: Data
 
@@ -40,12 +56,19 @@ extension ASN1 {
             //
             // This function attempts to parse this string as a PEM document, and returns the discriminator type
             // and the base64 decoded bytes.
+            #if hasFeature(Embedded)
+            // Embedded Swift leaves the Unicode tables out that splitting a string into characters needs.
+            var lines = pemString.utf8.split { (0x0A...0x0D).contains($0) }.map { Substring($0) }[...]
+            #else
             var lines = pemString.split { $0.isNewline }[...]
+            #endif
             guard let first = lines.first, let last = lines.last else {
                 throw CryptoKitASN1Error.invalidPEMDocument
             }
 
-            guard let discriminator = first.pemStartDiscriminator, discriminator == last.pemEndDiscriminator else {
+            guard let discriminator = first.pemStartDiscriminator, let endDiscriminator = last.pemEndDiscriminator,
+                discriminator.utf8.elementsEqual(endDiscriminator.utf8)
+            else {
                 throw CryptoKitASN1Error.invalidPEMDocument
             }
 
@@ -58,36 +81,31 @@ extension ASN1 {
                 throw CryptoKitASN1Error.invalidPEMDocument
             }
 
-            guard let derBytes = Data(base64Encoded: lines.joined()) else {
+            guard let derBytes = Data(base64Encoded: lines.reduce(into: "") { $0 += $1 }) else {
                 throw CryptoKitASN1Error.invalidPEMDocument
             }
 
-            self.type = discriminator
+            self.type = Discriminator(stringLiteral: discriminator)
             self.derBytes = derBytes
         }
 
-        init(type: String, derBytes: Data) {
+        init(type: Discriminator, derBytes: Data) {
             self.type = type
             self.derBytes = derBytes
         }
 
         var pemString: String {
-            var encoded = self.derBytes.base64EncodedString()[...]
-            let pemLineCount = (encoded.utf8.count + PEMDocument.lineLength) / PEMDocument.lineLength
-            var pemLines = [Substring]()
-            pemLines.reserveCapacity(pemLineCount + 2)
+            var encoded = self.derBytes.base64EncodedString().utf8[...]
+            var pem = "-----BEGIN \(self.type.name)-----\n"
 
-            pemLines.append("-----BEGIN \(self.type)-----")
-
-            while encoded.count > 0 {
-                let prefixIndex = encoded.index(encoded.startIndex, offsetBy: PEMDocument.lineLength, limitedBy: encoded.endIndex) ?? encoded.endIndex
-                pemLines.append(encoded[..<prefixIndex])
-                encoded = encoded[prefixIndex...]
+            while !encoded.isEmpty {
+                pem += Substring(encoded.prefix(PEMDocument.lineLength))
+                pem += "\n"
+                encoded = encoded.dropFirst(PEMDocument.lineLength)
             }
 
-            pemLines.append("-----END \(self.type)-----")
-
-            return pemLines.joined(separator: "\n")
+            pem += "-----END \(self.type.name)-----"
+            return pem
         }
     }
 }

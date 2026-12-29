@@ -12,7 +12,9 @@
 //
 //===----------------------------------------------------------------------===//
 import Crypto
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -124,7 +126,7 @@ extension ARC {
             return try verifier.verify(proof: self.proof)
         }
 
-        static internal func proofConstrain<P: ProofParticipant>(participant: inout P, generatorG: Group.Element, generatorH: Group.Element, U: Group.Element, UPrimeCommit: Group.Element, m1Commit: Group.Element, V: Group.Element, X1: Group.Element, T: Group.Element, tag: Group.Element, m1Tag: Group.Element, m1Var: ScalarVar, zVar: ScalarVar, rNegVar: ScalarVar, nonceVar: ScalarVar) {
+        static internal func proofConstrain<P: ProofParticipant>(participant: inout P, generatorG: Group.Element, generatorH: Group.Element, U: Group.Element, UPrimeCommit: Group.Element, m1Commit: Group.Element, V: Group.Element, X1: Group.Element, T: Group.Element, tag: Group.Element, m1Tag: Group.Element, m1Var: ScalarVar, zVar: ScalarVar, rNegVar: ScalarVar, nonceVar: ScalarVar) where P.Point == Group.Element {
             // Allocate point variables
             let genGVar = participant.appendPoint(label: "genG", assignment: generatorG)
             let genHVar = participant.appendPoint(label: "genH", assignment: generatorH)

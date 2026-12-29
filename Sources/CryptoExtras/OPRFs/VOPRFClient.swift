@@ -12,7 +12,9 @@
 //
 //===----------------------------------------------------------------------===//
 import Crypto
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -39,7 +41,7 @@ extension OPRF {
         fileprivate func v8Finalize(message: Data, info: Data?, blind: G.Scalar, evaluatedElement: G.Element, proof: DLEQProof<G.Scalar>, publicKey: G.Element) throws -> Data {
             precondition(self.client.mode == .verifiable)
             let setupCtx = setupContext(mode: client.mode, suite: client.ciphersuite, v8CompatibilityMode: self.client.v8CompatibilityMode)
-            let contextDST = "Context-".data(using: .utf8)! + setupCtx
+            let contextDST = Data("Context-".utf8) + setupCtx
             
             let ctx = contextDST + I2OSP(value: (info?.count ?? 0), outputByteCount: 2) + (info ?? Data())
             

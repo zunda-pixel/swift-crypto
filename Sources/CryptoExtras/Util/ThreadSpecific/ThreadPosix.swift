@@ -25,7 +25,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-#if os(Linux) || os(Android) || os(FreeBSD) || os(OpenBSD) || canImport(Darwin)
+#if os(Linux) || os(Android) || os(FreeBSD) || os(OpenBSD) || os(WASI) || canImport(Darwin)
 #if canImport(Glibc)
 @preconcurrency import Glibc
 #elseif canImport(Bionic)
@@ -34,6 +34,9 @@
 @preconcurrency import Musl
 #elseif canImport(Android)
 @preconcurrency import Android
+#elseif os(WASI)
+// This module exists in the SDK without threads too, where it has a version for one thread.
+@preconcurrency import wasi_pthread
 #elseif canImport(Darwin)
 import Darwin
 #endif

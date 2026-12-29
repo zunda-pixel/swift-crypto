@@ -17,7 +17,9 @@
 #else
 typealias AESGCMImpl = OpenSSLAESGCMImpl
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+public import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 public import FoundationEssentials
 #else
 public import Foundation
@@ -225,11 +227,7 @@ extension AES.GCM {
             let aesGCMOverhead = 12 + 16
             
             if combined.count < aesGCMOverhead {
-                #if hasFeature(Embedded)
-                throw CryptoKitMetaError.cryptoKitError(underlyingError: CryptoKitError.incorrectParameterSize)
-                #else
                 throw CryptoKitError.incorrectParameterSize
-                #endif
             }
             
             self.init(combined: Data(combined))

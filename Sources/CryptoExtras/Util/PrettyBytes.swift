@@ -11,7 +11,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -60,7 +62,7 @@ extension DataProtocol {
             }
         }
         
-        return String(bytes: hexChars, encoding: .utf8)!
+        return String(decoding: hexChars, as: UTF8.self)
     }
 }
 
@@ -71,6 +73,7 @@ extension MutableDataProtocol {
     }
 }
 
+#if !hasFeature(Embedded)
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension Data {
     init(hexString: String) throws {
@@ -80,7 +83,7 @@ extension Data {
             throw ByteHexEncodingErrors.incorrectString
         }
 
-        let stringBytes: [UInt8] = Array(hexString.lowercased().data(using: String.Encoding.utf8)!)
+        let stringBytes: [UInt8] = Array(hexString.lowercased().utf8)
 
         for i in stride(from: stringBytes.startIndex, to: stringBytes.endIndex - 1, by: 2) {
             let char1 = stringBytes[i]
@@ -100,7 +103,7 @@ extension Array where Element == UInt8 {
             throw ByteHexEncodingErrors.incorrectString
         }
 
-        let stringBytes: [UInt8] = Array(hexString.data(using: String.Encoding.utf8)!)
+        let stringBytes: [UInt8] = Array(hexString.utf8)
 
         for i in stride(from: stringBytes.startIndex, to: stringBytes.endIndex - 1, by: 2) {
             let char1 = stringBytes[i]
@@ -111,3 +114,4 @@ extension Array where Element == UInt8 {
     }
 
 }
+#endif  // !hasFeature(Embedded)

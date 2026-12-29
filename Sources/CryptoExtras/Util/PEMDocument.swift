@@ -11,7 +11,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -38,12 +40,19 @@ enum ASN1 {
             //
             // This function attempts to parse this string as a PEM document, and returns the discriminator type
             // and the base64 decoded bytes.
+            #if hasFeature(Embedded)
+            // Embedded Swift leaves the Unicode tables out that splitting a string into characters needs.
+            var lines = pemString.utf8.split { (0x0A...0x0D).contains($0) }.map { Substring($0) }[...]
+            #else
             var lines = pemString.split { $0.isNewline }[...]
+            #endif
             guard let first = lines.first, let last = lines.last else {
                 throw _CryptoRSAError.invalidPEMDocument
             }
 
-            guard let discriminator = first.pemStartDiscriminator, discriminator == last.pemEndDiscriminator else {
+            guard let discriminator = first.pemStartDiscriminator, let endDiscriminator = last.pemEndDiscriminator,
+                discriminator.utf8.elementsEqual(endDiscriminator.utf8)
+            else {
                 throw _CryptoRSAError.invalidPEMDocument
             }
 
@@ -56,7 +65,7 @@ enum ASN1 {
                 throw _CryptoRSAError.invalidPEMDocument
             }
 
-            guard let derBytes = Data(base64Encoded: lines.joined()) else {
+            guard let derBytes = Data(base64Encoded: lines.reduce(into: "") { $0 += $1 }) else {
                 throw _CryptoRSAError.invalidPEMDocument
             }
 
@@ -70,22 +79,17 @@ enum ASN1 {
         }
 
         var pemString: String {
-            var encoded = self.derBytes.base64EncodedString()[...]
-            let pemLineCount = (encoded.utf8.count + PEMDocument.lineLength) / PEMDocument.lineLength
-            var pemLines = [Substring]()
-            pemLines.reserveCapacity(pemLineCount + 2)
+            var encoded = self.derBytes.base64EncodedString().utf8[...]
+            var pem = "-----BEGIN \(self.type)-----\n"
 
-            pemLines.append("-----BEGIN \(self.type)-----")
-
-            while encoded.count > 0 {
-                let prefixIndex = encoded.index(encoded.startIndex, offsetBy: PEMDocument.lineLength, limitedBy: encoded.endIndex) ?? encoded.endIndex
-                pemLines.append(encoded[..<prefixIndex])
-                encoded = encoded[prefixIndex...]
+            while !encoded.isEmpty {
+                pem += Substring(encoded.prefix(PEMDocument.lineLength))
+                pem += "\n"
+                encoded = encoded.dropFirst(PEMDocument.lineLength)
             }
 
-            pemLines.append("-----END \(self.type)-----")
-
-            return pemLines.joined(separator: "\n")
+            pem += "-----END \(self.type)-----"
+            return pem
         }
     }
 }

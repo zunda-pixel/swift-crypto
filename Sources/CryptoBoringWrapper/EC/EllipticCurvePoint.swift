@@ -11,13 +11,17 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
 #endif
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import protocol FoundationEssentials.ContiguousBytes
 import struct FoundationEssentials.Data
 #else

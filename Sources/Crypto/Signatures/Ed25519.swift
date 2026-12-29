@@ -15,7 +15,9 @@
 #if canImport(CryptoKit)
 @_exported import CryptoKit
 #else
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+public import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 public import FoundationEssentials
 #else
 public import Foundation

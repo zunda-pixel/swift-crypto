@@ -138,6 +138,17 @@ final class SecureBytesTests: XCTestCase {
         XCTAssertNotEqual(Array(repeating: UInt8(0), count: 16), Array(base))
     }
 
+    func testUsesNoMoreCapacityThanItClears() {
+        // The allocator may return more memory than asked for, but only what was asked for is cleared in the end.
+        var base = SecureBytes()
+        for count in 1...64 {
+            base.append(0xAA)
+            XCTAssertEqual(base.count, count)
+            XCTAssertEqual(base.backing.allocatedCapacity, base.backing.header.capacity)
+            XCTAssertLessThanOrEqual(base.count, base.backing.header.capacity)
+        }
+    }
+
     func testBackingBytesAreAppropriatelySized() {
         var base = SecureBytes(repeating: 0, count: 10)
         XCTAssertGreaterThanOrEqual(base.backing.allocatedCapacity, 16)

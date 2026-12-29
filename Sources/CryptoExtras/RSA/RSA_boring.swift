@@ -16,13 +16,17 @@ import Crypto
 import CryptoBoringWrapper
 
 // NOTE: This file is unconditionally compiled because RSABSSA is implemented using BoringSSL on all platforms.
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
 #endif
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 #if os(Windows)
 import ucrt
 #elseif canImport(Darwin)
@@ -455,10 +459,8 @@ extension BoringSSLRSAPublicKey {
             let outputSize = Int(RSA_size(rsaPublicKey))
             var output = Data(count: outputSize)
 
-            let contiguousData: ContiguousBytes =
-                data.regions.count == 1 ? data.regions.first! : Array(data)
             try output.withUnsafeMutableBytes { bufferPtr in
-                try contiguousData.withUnsafeBytes { dataPtr in
+                try data.withContiguousBytes { dataPtr in
                     // `nil` 'engine' defaults to the standard implementation with no hooks
                     let ctx = EVP_PKEY_CTX_new(self.pointer, nil)
                     defer {
@@ -654,7 +656,7 @@ extension BoringSSLRSAPrivateKey {
 
         fileprivate init(
             encryptedPEMRepresentation: String,
-            callbackManager: CallbackManagerProtocol
+            callbackManager: PassphraseCallbackManager
         ) throws {
             var encryptedPEMRepresentation = encryptedPEMRepresentation
             self.pointer = EVP_PKEY_new()
@@ -666,7 +668,7 @@ extension BoringSSLRSAPrivateKey {
                             bio,
                             nil,
                             { globalBoringSSLPassphraseCallback(buf: $0, size: $1, rwflag: $2, u: $3) },
-                            Unmanaged.passUnretained(callbackManager as AnyObject).toOpaque()
+                            Unmanaged.passUnretained(callbackManager).toOpaque()
                         )
                     }
                     guard let key else {
@@ -949,10 +951,8 @@ extension BoringSSLRSAPrivateKey {
             let outputSize = Int(RSA_size(rsaPrivateKey))
             var output = Data(count: outputSize)
 
-            let contiguousData: ContiguousBytes =
-                data.regions.count == 1 ? data.regions.first! : Array(data)
             let writtenLength: CInt = try output.withUnsafeMutableBytes { bufferPtr in
-                try contiguousData.withUnsafeBytes { dataPtr in
+                try data.withContiguousBytes { dataPtr in
                     let ctx = EVP_PKEY_CTX_new(self.pointer, nil)
                     defer {
                         EVP_PKEY_CTX_free(ctx)
@@ -1008,14 +1008,11 @@ extension BoringSSLRSAPrivateKey {
                 throw CryptoKitError.incorrectParameterSize
             }
 
-            let messageBytes: ContiguousBytes =
-                message.regions.count == 1 ? message.regions.first! : Array(message)
-
-            let signature = try withUnsafeTemporaryAllocation(
-                of: UInt8.self,
-                capacity: signatureByteCount
-            ) { signatureBufferPtr in
-                try messageBytes.withUnsafeBytes { messageBufferPtr in
+            return try message.withContiguousBytes { messageBufferPtr in
+                let signature = try withUnsafeTemporaryAllocation(
+                    of: UInt8.self,
+                    capacity: signatureByteCount
+                ) { signatureBufferPtr in
                     /// NOTE: BoringSSL promotes the use of `RSA_sign_raw` over `RSA_private_encrypt`.
                     var outputCount = 0
                     guard
@@ -1037,14 +1034,14 @@ extension BoringSSLRSAPrivateKey {
                         }
                     }
                     precondition(outputCount == signatureBufferPtr.count)
+                    return _RSA.BlindSigning.BlindSignature(rawRepresentation: Data(signatureBufferPtr))
                 }
-                return _RSA.BlindSigning.BlindSignature(rawRepresentation: Data(signatureBufferPtr))
+
+                // NOTE: Verification is part of the specification.
+                try self.verifyBlindSignature(signature, for: messageBufferPtr)
+
+                return signature
             }
-
-            // NOTE: Verification is part of the specification.
-            try self.verifyBlindSignature(signature, for: messageBytes)
-
-            return signature
         }
 
         fileprivate func verifyBlindSignature<D: ContiguousBytes>(

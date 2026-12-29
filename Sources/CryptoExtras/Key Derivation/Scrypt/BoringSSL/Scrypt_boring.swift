@@ -14,13 +14,17 @@
 
 import Crypto
 
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
 #endif
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 #if os(Windows)
 import ucrt
 #elseif canImport(Darwin)
@@ -52,6 +56,11 @@ private func getPageSize() -> Int {
     var info = SYSTEM_INFO()
     GetSystemInfo(&info)
     return Int(info.dwPageSize)
+}
+#elseif os(WASI) || hasFeature(Embedded)
+/// The size of a page only adds slack to the memory limit, and there may be no pages here, or 64 KiB large ones.
+private func getPageSize() -> Int {
+    4096
 }
 #else
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
@@ -105,11 +114,8 @@ internal struct BoringSSLScrypt {
         }
 
         let result = derivedKeyData.withUnsafeMutableBytes { derivedKeyBytes -> Int32 in
-            let saltBytes: ContiguousBytes = salt.regions.count == 1 ? salt.regions.first! : Array(salt)
-            return saltBytes.withUnsafeBytes { saltBytes -> Int32 in
-                let passwordBytes: ContiguousBytes =
-                    password.regions.count == 1 ? password.regions.first! : Array(password)
-                return passwordBytes.withUnsafeBytes { passwordBytes -> Int32 in
+            salt.withContiguousBytes { saltBytes -> Int32 in
+                password.withContiguousBytes { passwordBytes -> Int32 in
                     EVP_PBE_scrypt(
                         passwordBytes.baseAddress!,
                         passwordBytes.count,

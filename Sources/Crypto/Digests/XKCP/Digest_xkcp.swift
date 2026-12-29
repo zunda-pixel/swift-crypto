@@ -14,7 +14,10 @@
 #if canImport(CryptoKit)
 @_exported import CryptoKit
 #else
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CXKCP
+import CXKCPShims
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CXKCP
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CXKCPShims
 #else

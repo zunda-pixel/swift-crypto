@@ -11,20 +11,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if canImport(FoundationEssentials)
-#if os(Windows)
-import ucrt
-#elseif canImport(Darwin)
-import Darwin
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(Android)
-import Android
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -56,7 +45,7 @@ struct HashToField<C: SupportedCurveDetailsImpl> {
         typealias H = C.H
         let digestByteCount = H.Digest.byteCount
         
-        let ell = Int(ceil(Double(L) / Double(digestByteCount)))
+        let ell = (L + digestByteCount - 1) / digestByteCount
         
         if ell > 255 {
             throw Hash2FieldErrors.outputSizeIsTooLarge

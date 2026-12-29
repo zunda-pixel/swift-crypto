@@ -12,14 +12,18 @@
 //
 //===----------------------------------------------------------------------===//
 
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
 #endif
 import Crypto
 import CryptoBoringWrapper
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -84,9 +88,15 @@ extension Insecure.ChaCha20CTR {
             self.bytes = Data(data)
         }
 
+        #if hasFeature(Embedded)
+        public func withUnsafeBytes<R, E: Error>(_ body: (UnsafeRawBufferPointer) throws(E) -> R) throws(E) -> R {
+            try self.bytes.span.withUnsafeBytes(body)
+        }
+        #else
         public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
             return try self.bytes.withUnsafeBytes(body)
         }
+        #endif
 
         public func makeIterator() -> Array<UInt8>.Iterator {
             self.withUnsafeBytes({ buffPtr in
@@ -124,8 +134,14 @@ extension Insecure.ChaCha20CTR {
             self.counter = offset
         }
 
+        #if hasFeature(Embedded)
+        public func withUnsafeBytes<R, E: Error>(_ body: (UnsafeRawBufferPointer) throws(E) -> R) throws(E) -> R {
+            try Swift.withUnsafeBytes(of: self.counter, body)
+        }
+        #else
         public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
             return try Swift.withUnsafeBytes(of: self.counter, body)
         }
+        #endif
     }
 }

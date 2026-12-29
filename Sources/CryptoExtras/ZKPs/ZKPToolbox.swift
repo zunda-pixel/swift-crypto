@@ -11,7 +11,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -79,9 +81,9 @@ extension ProofParticipant {
         self.constraints.append((result, linearCombination))
     }
 
-    mutating func appendPoint(label: String, assignment: any GroupElement) -> PointVar {
+    mutating func appendPoint(label: String, assignment: Self.Point) -> PointVar {
         self.pointLabels.append(label)
-        self.points.append(assignment as! Self.Point)
+        self.points.append(assignment)
         return PointVar(index: self.points.count - 1)
     }
 }

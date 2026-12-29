@@ -11,7 +11,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -37,7 +39,7 @@ struct DLEQ<H2G: HashToGroup> {
     typealias GE = H2G.G.Element
     
     static func composites(k: GE.Scalar? = nil, B: GE, dst: Data, CDs: [(C: GE, D: GE)], v8CompatibilityMode: Bool) throws -> (M: GE, Z: GE) {
-        let seedDST = "Seed-".data(using: .utf8)! + dst
+        let seedDST = Data("Seed-".utf8) + dst
         
         let Bm = B.oprfRepresentation
         
@@ -61,7 +63,7 @@ struct DLEQ<H2G: HashToGroup> {
             + I2OSP(value: Cim.count, outputByteCount: 2) + Cim
             + I2OSP(value: Dim.count, outputByteCount: 2) + Dim
             if v8CompatibilityMode {
-                let compositeDST = "Composite-".data(using: .utf8)! + dst
+                let compositeDST = Data("Composite-".utf8) + dst
                 h2input = h2input + I2OSP(value: compositeDST.count, outputByteCount: 2) + compositeDST
             } else {
                 h2input = h2input + Data("Composite".utf8)
@@ -104,11 +106,11 @@ struct DLEQ<H2G: HashToGroup> {
         I2OSP(value: A3.count, outputByteCount: 2) + A3
         
         if v8CompatibilityMode {
-            let challengeDST = "Challenge-".data(using: .utf8)! + dst
+            let challengeDST = Data("Challenge-".utf8) + dst
             h2Input = h2Input + I2OSP(value: challengeDST.count, outputByteCount: 2) + challengeDST
             
         } else {
-            let challengeDST = "Challenge".data(using: .utf8)!
+            let challengeDST = Data("Challenge".utf8)
             h2Input = h2Input + challengeDST
         }
         

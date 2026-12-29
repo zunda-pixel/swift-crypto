@@ -16,7 +16,9 @@
 @_exported import CryptoKit
 #else
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+public import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 public import FoundationEssentials
 #else
 public import Foundation
@@ -145,13 +147,16 @@ extension SharedSecret: Equatable {
     }
 }
 
-#if !hasFeature(Embedded)
 extension SharedSecret: CustomStringConvertible {
     public var description: String {
+        #if hasFeature(Embedded)
+        // Embedded Swift has no names of types.
+        return "SharedSecret: \(ss.hexString)"
+        #else
         return "\(Self.self): \(ss.hexString)"
+        #endif
     }
 }
-#endif
 
 extension HashFunction {
     // A wrapper function to keep the unsafe code in one place.

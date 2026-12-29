@@ -14,7 +14,13 @@
 
 import Crypto
 
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
+@diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
+#else
 @_implementationOnly import CCryptoBoringSSL
+#endif
 
 struct BoringSSLSHA512256HashFunction {
     static var digestSize: Int {

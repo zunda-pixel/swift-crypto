@@ -15,27 +15,20 @@
 #if canImport(CryptoKit)
 @_exported import CryptoKit
 #else
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+public import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 public import FoundationEssentials
 #else
 public import Foundation
 #endif
 
-#if hasFeature(Embedded)
-/// A type that represents a message authentication code.
-@preconcurrency
-public protocol MessageAuthenticationCode: Hashable, ContiguousBytes, Sendable, Sequence where Element == UInt8 {
-    /// The number of bytes in the message authentication code.
-    var byteCount: Int { get }
-}
-#else
 /// A type that represents a message authentication code.
 @preconcurrency
 public protocol MessageAuthenticationCode: Hashable, ContiguousBytes, Sendable, CustomStringConvertible, Sequence where Element == UInt8 {
     /// The number of bytes in the message authentication code.
     var byteCount: Int { get }
 }
-#endif
 
 extension MessageAuthenticationCode {
     /// Returns a Boolean value indicating whether two message authentication
@@ -75,10 +68,13 @@ extension MessageAuthenticationCode {
         })
     }
     
-#if !hasFeature(Embedded)
     public var description: String {
+        #if hasFeature(Embedded)
+        // Embedded Swift has no names of types.
+        return "MAC: \(Array(self).hexString)"
+        #else
         return "\(Self.self): \(Array(self).hexString)"
+        #endif
     }
-#endif
 }
 #endif // canImport(CryptoKit)

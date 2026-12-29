@@ -13,7 +13,9 @@
 //===----------------------------------------------------------------------===//
 
 // NOTE: This file is unconditionally compiled because RSABSSA is implemented using BoringSSL on all platforms.
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
@@ -45,16 +47,16 @@ struct DigestType: @unchecked Sendable {
     static let sha512 = DigestType(EVP_sha512(), NID_sha512, digestLength: 64)
 
     init<DGT: Digest>(forDigestType digestType: DGT.Type = DGT.self) throws {
-        switch digestType {
-        case is Insecure.SHA1.Digest.Type:
+        // Compared and not cast, as Embedded Swift has no casts between types.
+        if digestType == Insecure.SHA1.Digest.self {
             self = .sha1
-        case is SHA256.Digest.Type:
+        } else if digestType == SHA256.Digest.self {
             self = .sha256
-        case is SHA384.Digest.Type:
+        } else if digestType == SHA384.Digest.self {
             self = .sha384
-        case is SHA512.Digest.Type:
+        } else if digestType == SHA512.Digest.self {
             self = .sha512
-        default:
+        } else {
             throw CryptoKitError.incorrectParameterSize
         }
     }

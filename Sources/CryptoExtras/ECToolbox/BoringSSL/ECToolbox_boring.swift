@@ -14,7 +14,9 @@
 import Crypto
 import CryptoBoringWrapper
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -27,6 +29,8 @@ import Foundation
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 protocol OpenSSLSupportedNISTCurve {
     associatedtype H: HashFunction
+
+    static var curveName: BoringSSLEllipticCurveGroup.CurveName { get }
 
     @inlinable
     static var group: BoringSSLEllipticCurveGroup { get }
@@ -54,6 +58,9 @@ protocol OpenSSLSupportedNISTCurve {
 extension P256: OpenSSLSupportedNISTCurve {
     @usableFromInline
     typealias H = SHA256
+
+    @usableFromInline
+    static var curveName: BoringSSLEllipticCurveGroup.CurveName { .p256 }
 
     @usableFromInline
     static let group: BoringSSLEllipticCurveGroup = try! BoringSSLEllipticCurveGroup(.p256)
@@ -90,6 +97,9 @@ extension P384: OpenSSLSupportedNISTCurve {
     typealias H = SHA384
 
     @usableFromInline
+    static var curveName: BoringSSLEllipticCurveGroup.CurveName { .p384 }
+
+    @usableFromInline
     static let group: BoringSSLEllipticCurveGroup = try! BoringSSLEllipticCurveGroup(.p384)
 
     @inlinable
@@ -122,6 +132,9 @@ extension P384: OpenSSLSupportedNISTCurve {
 extension P521: OpenSSLSupportedNISTCurve {
     @usableFromInline
     typealias H = SHA512
+
+    @usableFromInline
+    static var curveName: BoringSSLEllipticCurveGroup.CurveName { .p521 }
 
     @usableFromInline
     static let group: BoringSSLEllipticCurveGroup = try! BoringSSLEllipticCurveGroup(.p521)
@@ -302,6 +315,8 @@ struct OpenSSLHashToCurve<C: OpenSSLSupportedNISTCurve>: HashToGroup {
     typealias GE = OpenSSLCurvePoint<C>
     typealias G = OpenSSLGroup<C>
 
+    static var curveName: BoringSSLEllipticCurveGroup.CurveName { C.curveName }
+
     static func hashToScalar(_ data: Data, domainSeparationString: Data) throws -> GE.Scalar {
         // Force-unwrap: HashToField is guaranteed to produce one or more elements, so .first is always non-nil.
         try HashToField<C>.hashToField(
@@ -316,26 +331,17 @@ struct OpenSSLHashToCurve<C: OpenSSLSupportedNISTCurve>: HashToGroup {
     static func hashToGroup(_ data: Data, domainSeparationString: Data) -> GE {
         precondition(G.cofactor == 1, "H2C doesn't have support for clearing co-factors.")
         precondition(!domainSeparationString.isEmpty, "DST must be non-empty.")
-        switch C.self {
-        case is P256.Type:
+        switch C.curveName {
+        case .p256, .p384:
             let point = try! EllipticCurvePoint(
                 hashing: data,
-                to: P256.group,
+                to: C.group,
                 domainSeparationTag: domainSeparationString
             )
             return OpenSSLCurvePoint(ecPoint: point)
-        case is P384.Type:
-            let point = try! EllipticCurvePoint(
-                hashing: data,
-                to: P384.group,
-                domainSeparationTag: domainSeparationString
-            )
-            return OpenSSLCurvePoint(ecPoint: point)
-        case is P521.Type:
+        case .p521:
             // BoringSSL doesn't have implementation of P521_XMD:SHA-512_SSWU_RO_.
-            fatalError("HashToGroup not supported for type: \(C.self).")
-        default:
-            fatalError("HashToGroup not supported for type: \(C.self).")
+            fatalError("HashToGroup not supported for P521.")
         }
     }
 }

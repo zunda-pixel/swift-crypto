@@ -11,7 +11,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -68,7 +70,12 @@ extension _RSA.Signing {
         /// for their use-case.
         /// Parameters from RSA PSS keys will be stripped.
         public init(pemRepresentation: String) throws {
+            #if hasFeature(Embedded)
+            // SwiftASN1 has PEM documents only where Foundation exists.
+            let derBytes = try ASN1.PEMDocument(pemString: pemRepresentation).derBytes
+            #else
             let derBytes = try PEMDocument(pemString: pemRepresentation).derBytes
+            #endif
 
             try self.init(derRepresentation: derBytes)
         }
@@ -80,7 +87,12 @@ extension _RSA.Signing {
         /// Parameters from RSA PSS keys will be stripped.
         /// - Warning: Key sizes less than 2048 are not recommended and should only be used for compatibility reasons.
         public init(unsafePEMRepresentation pemRepresentation: String) throws {
+            #if hasFeature(Embedded)
+            // SwiftASN1 has PEM documents only where Foundation exists.
+            let derBytes = try ASN1.PEMDocument(pemString: pemRepresentation).derBytes
+            #else
             let derBytes = try PEMDocument(pemString: pemRepresentation).derBytes
+            #endif
 
             try self.init(unsafeDERRepresentation: derBytes)
         }
@@ -354,9 +366,15 @@ extension _RSA.Signing {
             self.rawRepresentation = Data(signatureBytes)
         }
 
+        #if hasFeature(Embedded)
+        public func withUnsafeBytes<R, E: Error>(_ body: (UnsafeRawBufferPointer) throws(E) -> R) throws(E) -> R {
+            try self.rawRepresentation.withUnsafeBytes(body)
+        }
+        #else
         public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
             try self.rawRepresentation.withUnsafeBytes(body)
         }
+        #endif
     }
 }
 

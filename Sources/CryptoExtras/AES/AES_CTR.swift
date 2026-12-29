@@ -13,7 +13,9 @@
 //===----------------------------------------------------------------------===//
 
 import Crypto
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -34,8 +36,9 @@ extension AES {
             using key: SymmetricKey,
             nonce: AES._CTR.Nonce
         ) throws -> Data {
-            let bytes: ContiguousBytes = plaintext.regions.count == 1 ? plaintext.regions.first! : Array(plaintext)
-            return try AESCTRImpl.encrypt(bytes, using: key, nonce: nonce)
+            try plaintext.withContiguousBytes { bytes in
+                try AESCTRImpl.encrypt(bytes, using: key, nonce: nonce)
+            }
         }
 
         @inlinable

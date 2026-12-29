@@ -16,27 +16,20 @@
 @_exported import CryptoKit
 #else
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+public import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 public import FoundationEssentials
 #else
 public import Foundation
 #endif
 
-#if hasFeature(Embedded)
-/// A type that represents the output of a hash.
-@preconcurrency
-public protocol Digest: Hashable, Sendable, ContiguousBytes, Sequence where Element == UInt8 {
-    /// The number of bytes in the digest.
-    static var byteCount: Int { get }
-}
-#else
 /// A type that represents the output of a hash.
 @preconcurrency
 public protocol Digest: Hashable, Sendable, ContiguousBytes, CustomStringConvertible, Sequence where Element == UInt8 {
     /// The number of bytes in the digest.
     static var byteCount: Int { get }
 }
-#endif // hasFeature(Embedded)
 
 protocol DigestPrivate: Digest {
     init?(initializingWith body: (inout OutputRawSpan) -> ())
@@ -91,12 +84,15 @@ extension Digest {
     }
 }
 
-#if !hasFeature(Embedded)
 extension Digest {
     public var description: String {
+        #if hasFeature(Embedded)
+        // Embedded Swift has no names of types.
+        return "Digest: \(Array(self).hexString)"
+        #else
         return "\(Self.self): \(Array(self).hexString)"
+        #endif
     }
 }
-#endif
 
 #endif // canImport(CryptoKit)

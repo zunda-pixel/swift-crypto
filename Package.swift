@@ -1,4 +1,4 @@
-// swift-tools-version:6.2
+// swift-tools-version:6.5
 //===----------------------------------------------------------------------===//
 //
 // This source file is part of the SwiftCrypto open source project
@@ -38,16 +38,12 @@ let nonDarwinPlatforms: [Platform] = [
     .custom("freebsd"),
 ]
 
-var swiftSettings: [SwiftSetting] = [
+let swiftSettings: [SwiftSetting] = [
     .define("CRYPTO_IN_SWIFTPM"),
     .enableExperimentalFeature("Lifetimes"),
     .enableExperimentalFeature("SourceWarningControl"),
+    .enableExperimentalFeature("CheckImplementationOnly"),
 ]
-
-// Only enable CheckImplementationOnly on 6.4 -- 6.3 has the feature, but produces many false positives.
-#if compiler(>=6.4)
-swiftSettings.append(.enableExperimentalFeature("CheckImplementationOnly"))
-#endif
 
 // A resource makes SwiftPM generate a `Bundle.module` accessor that imports Foundation, not just FoundationEssentials.
 // `canImport(Darwin)` checks the host, not the target, so cross-compiling from Darwin still adds the resource.
@@ -92,13 +88,6 @@ let package = Package(
                 .define("WIN32_LEAN_AND_MEAN", .when(platforms: [Platform.windows])),
                 .define("NOMINMAX", .when(platforms: [Platform.windows])),
                 .define("_CRT_SECURE_NO_WARNINGS", .when(platforms: [Platform.windows])),
-                /*
-                 * These defines are required on Wasm/WASI, to disable use of pthread.
-                 */
-                .define(
-                    "OPENSSL_NO_THREADS_CORRUPT_MEMORY_AND_LEAK_SECRETS_IF_THREADED",
-                    .when(platforms: [Platform.wasi])
-                ),
                 .define("OPENSSL_NO_ASM", .when(platforms: [Platform.wasi])),
                 // BoringSSL is vendored verbatim; we don't fix its warnings. Xcode enables
                 // -Wshorten-64-to-32 by default (SwiftPM does not), which produces dozens
@@ -130,9 +119,15 @@ let package = Package(
             ],
             resources: privacyManifestResource
         ),
+        // Stands in for Foundation in Embedded Swift, and is empty everywhere else.
+        .target(
+            name: "CryptoEmbeddedFoundation",
+            swiftSettings: swiftSettings
+        ),
         .target(
             name: "Crypto",
             dependencies: [
+                "CryptoEmbeddedFoundation",
                 .target(name: "CCryptoBoringSSL", condition: .when(platforms: nonDarwinPlatforms)),
                 .target(name: "CryptoBoringWrapper", condition: .when(platforms: nonDarwinPlatforms)),
                 .target(name: "CXKCP", condition: .when(platforms: nonDarwinPlatforms)),
@@ -152,6 +147,7 @@ let package = Package(
             dependencies: [
                 "CCryptoBoringSSL",
                 "CryptoBoringWrapper",
+                "CryptoEmbeddedFoundation",
                 "Crypto",
                 .product(name: "SwiftASN1", package: "swift-asn1"),
             ],
@@ -172,6 +168,7 @@ let package = Package(
             name: "CryptoBoringWrapper",
             dependencies: [
                 "CCryptoBoringSSL",
+                "CryptoEmbeddedFoundation",
             ],
             exclude: privacyManifestExclude + [
                 "CMakeLists.txt"
@@ -216,7 +213,10 @@ let package = Package(
 // Switch between local and remote dependencies depending on an environment variable
 if ProcessInfo.processInfo.environment["SWIFTCI_USE_LOCAL_DEPS"] == nil {
     package.dependencies += [
-        .package(url: "https://github.com/apple/swift-asn1.git", from: "1.2.0")
+        // swift-asn1 comes from a fork until upstream builds for Embedded Swift. Not a revision, because packages that
+        // depend on a version of this one could not resolve it. Not a later minor version, because the fork may have the
+        // tags of upstream too, which do not build for Embedded Swift.
+        .package(url: "https://github.com/zunda-pixel/swift-asn1.git", .upToNextMinor(from: "1.8.100"))
     ]
 } else {
     package.dependencies += [

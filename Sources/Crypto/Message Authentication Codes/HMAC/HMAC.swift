@@ -15,7 +15,9 @@
 #if canImport(CryptoKit)
 @_exported import CryptoKit
 #else
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+public import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 public import FoundationEssentials
 #else
 public import Foundation
@@ -214,12 +216,15 @@ public struct HashedAuthenticationCode<H: HashFunction>: MessageAuthenticationCo
         return H.Digest.byteCount
     }
     
-#if !hasFeature(Embedded)
     /// A human-readable description of the code.
     public var description: String {
+        #if hasFeature(Embedded)
+        // Embedded Swift has no names of types.
+        return "HMAC: \(Array(digest).hexString)"
+        #else
         return "HMAC with \(H.self): \(Array(digest).hexString)"
+        #endif
     }
-#endif
 
     /// Invokes the given closure with a buffer pointer covering the raw bytes
     /// of the code.

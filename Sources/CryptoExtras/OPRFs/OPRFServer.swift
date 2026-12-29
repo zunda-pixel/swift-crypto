@@ -11,7 +11,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -81,7 +83,7 @@ extension OPRF {
         (G.Element, DLEQProof<H2G.G.Element.Scalar>?) {
             precondition(self.mode == .verifiable || self.mode == .base)
             let setupCtx = setupContext(mode: mode, suite: ciphersuite, v8CompatibilityMode: self.v8CompatibilityMode)
-            let contextDST = "Context-".data(using: .utf8)! + setupCtx
+            let contextDST = Data("Context-".utf8) + setupCtx
             
             let ctx = contextDST + I2OSP(value: (info?.count ?? 0), outputByteCount: 2) + (info ?? Data())
             
@@ -105,7 +107,7 @@ extension OPRF {
         internal func verifyFinalize(msg: Data,
                                      output: Data,
                                      info: Data?) throws -> Bool {
-            let dst = "HashToGroup-".data(using: .utf8)! + setupContext(mode: mode, suite: ciphersuite, v8CompatibilityMode: self.v8CompatibilityMode)
+            let dst = Data("HashToGroup-".utf8) + setupContext(mode: mode, suite: ciphersuite, v8CompatibilityMode: self.v8CompatibilityMode)
             let t: H2G.G.Element = H2G.hashToGroup(msg, domainSeparationString: dst)
             let (issuedElement, _): (H2G.G.Element, DLEQProof<H2G.G.Element.Scalar>?) = try evaluate(blindedElement: t, info: info)
             

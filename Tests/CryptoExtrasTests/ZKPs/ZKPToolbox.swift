@@ -67,7 +67,7 @@ class ZKPToolboxTests: XCTestCase {
     /// such that log_point1(result1)==log_point2(result2), for a secret scalar.
     func DLEqualityConstrain<P: ProofParticipant>(participant: inout P, scalarVar: ScalarVar,
                                             point1: Group.Element, result1: Group.Element,
-                                            point2: Group.Element, result2: Group.Element) {
+                                            point2: Group.Element, result2: Group.Element) where P.Point == Group.Element {
         let point1Var = participant.appendPoint(label: "point1", assignment: point1)
         let result1Var = participant.appendPoint(label: "result1", assignment: result1)
         let point2Var = participant.appendPoint(label: "point2", assignment: point2)

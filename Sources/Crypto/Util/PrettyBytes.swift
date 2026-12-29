@@ -12,7 +12,9 @@
 //
 //===----------------------------------------------------------------------===//
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -41,7 +43,6 @@ private func htoi(_ value: UInt8) throws -> UInt8 {
     }
 }
 
-#if !hasFeature(Embedded)
 extension DataProtocol {
     var hexString: String {
         let hexLen = self.count * 2
@@ -59,7 +60,6 @@ extension DataProtocol {
         return String(decoding: hexChars, as: UTF8.self)
     }
 }
-#endif // !hasFeature(Embedded)
 
 extension RangeReplaceableCollection where Element == UInt8 {
     mutating func appendByte(_ byte: UInt64) {
@@ -67,6 +67,7 @@ extension RangeReplaceableCollection where Element == UInt8 {
     }
 }
 
+#if !hasFeature(Embedded)
 extension Data {
     init(hexString: String) throws {
         self.init()
@@ -75,7 +76,7 @@ extension Data {
             throw ByteHexEncodingErrors.incorrectString
         }
 
-        let stringBytes: [UInt8] = Array(hexString.lowercased().data(using: String.Encoding.utf8)!)
+        let stringBytes: [UInt8] = Array(hexString.lowercased().utf8)
 
         for i in stride(from: stringBytes.startIndex, to: stringBytes.endIndex - 1, by: 2) {
             let char1 = stringBytes[i]
@@ -94,7 +95,7 @@ extension Array where Element == UInt8 {
             throw ByteHexEncodingErrors.incorrectString
         }
 
-        let stringBytes: [UInt8] = Array(hexString.data(using: String.Encoding.utf8)!)
+        let stringBytes: [UInt8] = Array(hexString.utf8)
 
         for i in stride(from: stringBytes.startIndex, to: stringBytes.endIndex - 1, by: 2) {
             let char1 = stringBytes[i]
@@ -105,3 +106,4 @@ extension Array where Element == UInt8 {
     }
 
 }
+#endif // !hasFeature(Embedded)
