@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
       # An SDK works only with the snapshot of the compiler that it was built with.
       - name: Install the Wasm SDK
         env:

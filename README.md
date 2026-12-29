@@ -41,7 +41,7 @@ The Swift 6.5 development snapshots crash on optimized Embedded Swift builds wit
 
 Descriptions do not contain names of types, as Embedded Swift has no reflection. Wasm is the only platform on which Embedded Swift is tested. Other ones need a C and C++ standard library that BoringSSL supports.
 
-`scripts/run-wasm-tests.sh` runs the tests in Wasm. `EmbeddedTests` holds a program that tests Embedded Swift, where XCTest does not run:
+`scripts/run-wasm-tests.sh` runs the tests in Wasm, and needs Node.js 24. `EmbeddedTests` holds a program that tests Embedded Swift, where XCTest does not run:
 
 ```bash
 ./scripts/run-wasm-tests.sh <version>_wasm
