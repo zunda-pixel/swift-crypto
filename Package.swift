@@ -213,11 +213,10 @@ let package = Package(
 // Switch between local and remote dependencies depending on an environment variable
 if ProcessInfo.processInfo.environment["SWIFTCI_USE_LOCAL_DEPS"] == nil {
     package.dependencies += [
-        // swift-asn1 comes from a fork until upstream builds for Embedded Swift.
-        .package(
-            url: "https://github.com/zunda-pixel/swift-asn1.git",
-            revision: "c0e01cbbbec1eaa5266e9e1f846c3cd0d73e4270"
-        )
+        // swift-asn1 comes from a fork until upstream builds for Embedded Swift. Not a revision, because packages that
+        // depend on a version of this one could not resolve it. Not a later minor version, because the fork may have the
+        // tags of upstream too, which do not build for Embedded Swift.
+        .package(url: "https://github.com/zunda-pixel/swift-asn1.git", .upToNextMinor(from: "1.8.100"))
     ]
 } else {
     package.dependencies += [
