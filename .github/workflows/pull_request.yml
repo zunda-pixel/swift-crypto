@@ -14,6 +14,8 @@ jobs:
     with:
       license_header_check_project_name: "SwiftCrypto"
       docs_check_enabled: false
+      # The default image is older than the tools version of the package.
+      api_breakage_check_container_image: "swiftlang/swift:nightly-main-noble"
       format_check_container_image: "swift:latest"
 
   unit-tests:
@@ -74,7 +76,7 @@ jobs:
 
   static-sdk:
     name: Static SDK
-    uses: apple/swift-nio/.github/workflows/static_sdk.yml@main
+    uses: ./.github/workflows/static_sdk.yml
 
   wasm:
     name: Wasm and Embedded Swift

@@ -35,7 +35,7 @@ jobs:
 
   static-sdk:
     name: Static SDK
-    uses: apple/swift-nio/.github/workflows/static_sdk.yml@main
+    uses: ./.github/workflows/static_sdk.yml
 
   macos-tests:
     name: macOS tests

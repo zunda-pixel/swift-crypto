@@ -32,5 +32,5 @@ swift build --build-tests "$@"
 products="$(swift build "$@" --show-bin-path)"
 
 for tests in CXKCPTests CryptoBoringWrapperTests CryptoTests CryptoExtrasTests; do
-    node --no-warnings "$here/run-wasm.mjs" "$products/$tests-test-runner.wasm"
+    node --no-warnings "$here/run-wasm.js" "$products/$tests-test-runner.wasm"
 done

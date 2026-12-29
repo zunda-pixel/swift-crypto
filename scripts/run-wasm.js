@@ -14,18 +14,22 @@
 
 // Runs a WASI program, which may read the files of the host, as the tests do for their vectors.
 //
-// Usage: node run-wasm.mjs <program> [arguments]
+// Usage: node run-wasm.js <program> [arguments]
 
-import { readFile } from "node:fs/promises";
-import { WASI } from "node:wasi";
+const { readFile } = require("node:fs/promises");
+const { WASI } = require("node:wasi");
+
+async function run(program, programArguments) {
+  const wasi = new WASI({
+    version: "preview1",
+    args: [program, ...programArguments],
+    preopens: { "/": "/" },
+    returnOnExit: true,
+  });
+  const module = await WebAssembly.compile(await readFile(program));
+  const instance = await WebAssembly.instantiate(module, wasi.getImportObject());
+  process.exitCode = wasi.start(instance);
+}
 
 const [program, ...programArguments] = process.argv.slice(2);
-const wasi = new WASI({
-  version: "preview1",
-  args: [program, ...programArguments],
-  preopens: { "/": "/" },
-  returnOnExit: true,
-});
-const module = await WebAssembly.compile(await readFile(program));
-const instance = await WebAssembly.instantiate(module, wasi.getImportObject());
-process.exitCode = wasi.start(instance);
+run(program, programArguments);
