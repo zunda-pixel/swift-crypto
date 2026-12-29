@@ -17,7 +17,40 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+#if canImport(Dispatch)
 import Dispatch
+#else
+/// Stands in for the discontiguous data of Dispatch on platforms without it, such as WASI.
+struct DispatchData: RandomAccessCollection, DataProtocol {
+    static let empty = DispatchData(regions: [])
+
+    private(set) var regions: [Data]
+
+    private init(regions: [Data]) {
+        self.regions = regions
+    }
+
+    init(bytes: UnsafeRawBufferPointer) {
+        self.regions = bytes.isEmpty ? [] : [Data(bytes)]
+    }
+
+    mutating func append(_ other: DispatchData) {
+        self.regions.append(contentsOf: other.regions)
+    }
+
+    var startIndex: Int { 0 }
+    var endIndex: Int { self.regions.reduce(0) { $0 + $1.count } }
+
+    subscript(index: Int) -> UInt8 {
+        var offset = index
+        for region in self.regions {
+            if offset < region.count { return region[region.startIndex + offset] }
+            offset -= region.count
+        }
+        preconditionFailure("Index out of range")
+    }
+}
+#endif
 
 // A testing utility that creates one contiguous and one discontiguous representation of the given Data.
 extension Array where Element == UInt8 {

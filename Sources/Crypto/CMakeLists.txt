@@ -107,6 +107,7 @@ add_library(Crypto
   "Util/BoringSSL/Zeroization_boring.swift"
   "Util/BoringSSL/_CryptoModuleAnchor.swift"
   "Util/Data+ArraySpan.swift"
+  "Util/EmbeddedFoundationExports.swift"
   "Util/PrettyBytes.swift"
   "Util/SafeCompare.swift"
   "Util/SecureBytes.swift"

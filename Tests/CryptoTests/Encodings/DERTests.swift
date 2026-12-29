@@ -42,7 +42,7 @@ class DERTests: XCTestCase {
     }
 
     func randomBytes(count: Int) -> [UInt8] {
-        #if os(Linux) || os(Android) || os(Windows)
+        #if os(Linux) || os(Android) || os(Windows) || os(WASI)
         var rng = SystemRandomNumberGenerator()
         return (0..<count).map { _ in rng.next() }
         #else

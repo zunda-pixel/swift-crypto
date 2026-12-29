@@ -12,13 +12,17 @@
 //
 //===----------------------------------------------------------------------===//
 
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
 #endif
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -521,6 +525,32 @@ extension BoringSSLAEAD.AEADContext {
         nonceBytes: UnsafeRawBufferPointer,
         authenticatedData: UnsafeRawBufferPointer
     ) throws -> Data {
+        #if hasFeature(Embedded)
+        // `Data` always owns its storage in Embedded Swift, so we decrypt right into it.
+        var output = Data(count: combinedCiphertextAndTag.count)
+        var writtenBytes = 0
+        let rc = output.withUnsafeMutableBytes { outputBuffer in
+            withUnsafePointer(to: &self.context) { contextPointer in
+                EVP_AEAD_CTX_open(
+                    contextPointer,
+                    outputBuffer.baseAddress,
+                    &writtenBytes,
+                    outputBuffer.count,
+                    nonceBytes.baseAddress,
+                    nonceBytes.count,
+                    combinedCiphertextAndTag.baseAddress,
+                    combinedCiphertextAndTag.count,
+                    authenticatedData.baseAddress,
+                    authenticatedData.count
+                )
+            }
+        }
+
+        guard rc == 1 else {
+            throw CryptoBoringWrapperError.internalBoringSSLError()
+        }
+        return output.prefix(writtenBytes)
+        #else
         // We use malloc here because we are going to call free later. We force unwrap to trigger crashes if the allocation
         // fails.
         let outputBuffer = UnsafeMutableRawBufferPointer(
@@ -556,6 +586,7 @@ extension BoringSSLAEAD.AEADContext {
             deallocator: .free
         ).prefix(writtenBytes)
         return output
+        #endif
     }
 
 }

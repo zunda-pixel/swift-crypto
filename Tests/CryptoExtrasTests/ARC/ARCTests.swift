@@ -158,6 +158,8 @@ class ARCTests: XCTestCase {
 //        try endToEndWorkflow(CurveType: P521.self)
     }
 
+    // XCTest cannot wait for expectations on WASI, which has no threads by default.
+    #if !os(WASI)
     func testVerifyCostIsIndependentOfTheNonce() async throws {
         let ciphersuite = ARC.Ciphersuite(HashToCurveImpl<P256>.self)
         let (generatorG, generatorH) = ARC.getGenerators(suite: ciphersuite)
@@ -212,6 +214,7 @@ class ARCTests: XCTestCase {
         await fulfillment(of: [finished], timeout: 10)
         XCTAssertEqual(verificationResult.withLockedValue { $0 }, true)
     }
+    #endif
 
     func testPresentationState() throws {
         let context1 = Data("context1".utf8)

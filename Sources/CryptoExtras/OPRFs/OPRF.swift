@@ -11,12 +11,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
 #endif
 import Crypto
+import CryptoBoringWrapper
 
 /// (Verifiable Partly-)Oblivious Pseudorandom Functions
 /// https://cfrg.github.io/draft-irtf-cfrg-voprf/draft-irtf-cfrg-voprf.html
@@ -65,15 +68,13 @@ extension OPRF {
         let suiteID: Int
         
         init(_ h2g: H2G.Type) {
-            switch h2g.self {
-            case is HashToCurveImpl<P256>.Type:
+            switch h2g.curveName {
+            case .p256:
                 suiteID = 3
-            case is HashToCurveImpl<P384>.Type:
+            case .p384:
                 suiteID = 4
-            case is HashToCurveImpl<P521>.Type:
+            case .p521:
                 suiteID = 5
-            default:
-                fatalError("Unsupported H2G ciphersuite.")
             }
         }
         
@@ -102,7 +103,7 @@ extension OPRF {
     }
     
     internal static func setupContext<H2G: HashToGroup>(mode: Mode, suite: Ciphersuite<H2G>, v8CompatibilityMode: Bool) -> Data {
-        return oprfVersion(v8CompatibilityMode: v8CompatibilityMode).data(using: .utf8)!
+        return Data(oprfVersion(v8CompatibilityMode: v8CompatibilityMode).utf8)
         + I2OSP(value: mode.rawValue, outputByteCount: 1)
         + suiteIdentifier(suite: suite, v8CompatibilityMode: v8CompatibilityMode)
     }
@@ -114,7 +115,7 @@ extension OPRF {
                                                                   mode: Mode,
                                                                   v8CompatibilityMode: Bool) -> Data {
         if v8CompatibilityMode {
-            let finalizeCTX = "Finalize-".data(using: .utf8)! + setupContext(mode: mode, suite: ciphersuite, v8CompatibilityMode: v8CompatibilityMode)
+            let finalizeCTX = Data("Finalize-".utf8) + setupContext(mode: mode, suite: ciphersuite, v8CompatibilityMode: v8CompatibilityMode)
             let hashInput = I2OSP(value: message.count, outputByteCount: 2) + message
             + I2OSP(value: info?.count ?? 0, outputByteCount: 2) + (info ?? Data())
             + I2OSP(value: unblindedElement.oprfRepresentation.count, outputByteCount: 2) + unblindedElement.oprfRepresentation

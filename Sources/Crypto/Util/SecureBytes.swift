@@ -15,7 +15,9 @@
 #if canImport(CryptoKit)
 @_exported import CryptoKit
 #else
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -425,6 +427,9 @@ extension SecureBytes {
     }
 #else
     internal class Backing {
+        /// The strictest alignment that the C code needs.
+        private static var alignment: Int { 16 }
+
         private var storage: UnsafeMutableRawBufferPointer
 
         var count: Int
@@ -464,7 +469,7 @@ extension SecureBytes {
 
         class func create(capacity: Int) -> Backing {
             let capacity = Int(UInt32(capacity).nextPowerOf2ClampedToMax())
-            let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: capacity, alignment: Int(CC_MAX_ALIGNMENT))
+            let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: capacity, alignment: Self.alignment)
             return Backing.init(storage: buffer, count: 0)
         }
 
@@ -489,7 +494,7 @@ extension SecureBytes {
         }
 
         class func create(copying original: Backing) -> Backing {
-            let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: original.capacity, alignment: Int(CC_MAX_ALIGNMENT))
+            let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: original.capacity, alignment: Self.alignment)
             buffer.copyBytes(from: original.storage)
             return Backing.init(storage: buffer, count: original.count)
         }
@@ -540,10 +545,12 @@ extension SecureBytes {
 
 extension SecureBytes.Backing {
     var allocatedCapacity: Int {
-#if os(OpenBSD)
-        return self.header.capacity
-#else
+#if hasFeature(Embedded)
         return self.capacity
+#else
+        // Not `self.capacity`: that is how much memory the allocator really gave us, and may be more than we asked for.
+        // `deinit` clears only what we asked for, so secrets must not go into the rest.
+        return self.header.capacity
 #endif
     }
 
@@ -714,7 +721,7 @@ extension UInt32 {
 
         var n = self
 
-        #if arch(arm) || arch(i386)
+        #if _pointerBitWidth(_32)
         // on 32-bit platforms we can't make use of a whole UInt32.max (as it doesn't fit in an Int)
         let max = UInt32(Int.max)
         #else
@@ -740,7 +747,12 @@ extension Data {
     /// A custom initializer for Data that attempts to share the same storage as the current SecureBytes instance.
     /// This is our best-effort attempt to expose the data in an auto-zeroing fashion. Any mutating function called on
     /// the constructed `Data` object will cause the bytes to be copied out: we can't avoid that.
+    ///
+    /// `Data` always owns its storage in Embedded Swift, so there this copies the bytes, and they are not zeroed.
     init(_ secureBytes: SecureBytes) {
+        #if hasFeature(Embedded)
+        self = secureBytes.withUnsafeBytes { Data($0) }
+        #else
         // We need to escape into unmanaged land here in order to keep the backing storage alive.
         let unmanagedBacking = Unmanaged.passRetained(secureBytes.backing)
 
@@ -750,12 +762,19 @@ extension Data {
             // We make a mutable copy of this pointer here because we know Data won't write through it.
             return Data(bytesNoCopy: UnsafeMutableRawPointer(mutating: $0.baseAddress!), count: $0.count, deallocator: .custom { (_: UnsafeMutableRawPointer, _: Int) in unmanagedBacking.release() })
         }
+        #endif
     }
 
     /// A custom initializer for Data that attempts to share the same storage as the current SecureBytes instance.
     /// This is our best-effort attempt to expose the data in an auto-zeroing fashion. Any mutating function called on the
     /// constructed `Data` object will cause the bytes to be copied out: we can't avoid that.
+    ///
+    /// `Data` always owns its storage in Embedded Swift, so there this copies the bytes, and they are not zeroed.
     init(_ secureByteSlice: Slice<SecureBytes>) {
+        #if hasFeature(Embedded)
+        let range = secureByteSlice.startIndex.offset..<secureByteSlice.endIndex.offset
+        self = secureByteSlice.base.withUnsafeBytes { Data(UnsafeRawBufferPointer(rebasing: $0[range])) }
+        #else
         // We have a trick here: we use the same function as the one above, but we use the indices of the slice to bind
         // the scope of the pointer we pass to Data.
         let base = secureByteSlice.base
@@ -774,6 +793,7 @@ extension Data {
             // We make a mutable copy of this pointer here because we know Data won't write through it.
             return Data(bytesNoCopy: UnsafeMutableRawPointer(mutating: slicedPointer.baseAddress!), count: slicedPointer.count, deallocator: .custom { (_: UnsafeMutableRawPointer, _: Int) in unmanagedBacking.release() })
         }
+        #endif
     }
 }
 #endif // canImport(CryptoKit)

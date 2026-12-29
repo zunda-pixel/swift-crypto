@@ -14,13 +14,17 @@
 
 import Crypto
 
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
 #endif
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -124,9 +128,15 @@ extension AES.CMAC {
         /// - Parameters:
         ///   - body: A closure that takes a raw buffer pointer to the bytes of the
         ///       code.
+        #if hasFeature(Embedded)
+        public func withUnsafeBytes<R, E: Error>(_ body: (UnsafeRawBufferPointer) throws(E) -> R) throws(E) -> R {
+            try self.underlyingData.withUnsafeBytes(body)
+        }
+        #else
         public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
             try self.underlyingData.withUnsafeBytes(body)
         }
+        #endif
     }
 }
 

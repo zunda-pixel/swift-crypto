@@ -1,0 +1,62 @@
+name: Wasm and Embedded Swift
+
+permissions:
+  contents: read
+
+on:
+  workflow_call:
+
+jobs:
+  test:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    container: swiftlang/swift:${{ matrix.image }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: nightly-main-noble
+            branch: development
+            embedded-arguments: ""
+          - image: nightly-6.5.x-noble
+            branch: swift-6.5.x-branch
+            # The compiler crashes on optimized builds with debug information.
+            embedded-arguments: -debug-info-format none
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # An SDK works only with the snapshot of the compiler that it was built with.
+      - name: Install the Wasm SDK
+        env:
+          BRANCH: ${{ matrix.branch }}
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends curl
+          tag="$(cat /.swift_tag)"
+          sdk="${tag}_wasm.artifactbundle.tar.gz"
+          curl -fsSLO "https://download.swift.org/$BRANCH/wasm-sdk/$tag/$sdk"
+          swift sdk install "$sdk"
+          rm "$sdk"
+          echo "SDK=${tag}_wasm" >> "$GITHUB_ENV"
+      - name: Run the tests in Wasm
+        run: ./scripts/run-wasm-tests.sh "$SDK"
+      - name: Build with the SDK with threads
+        run: swift build --swift-sdk "$SDK-threads" --target CryptoExtras
+      - name: Run EmbeddedTests
+        env:
+          ARGUMENTS: ${{ matrix.embedded-arguments }}
+        run: |
+          for configuration in debug release; do
+            # shellcheck disable=SC2086  # Several arguments or none.
+            set -- --package-path EmbeddedTests -c "$configuration" --swift-sdk "$SDK-embedded" $ARGUMENTS
+            swift build "$@"
+            wasmkit run "$(swift build "$@" --show-bin-path)/EmbeddedTests.wasm"
+          done
+      # The same program with Foundation, whose types the ones in Embedded Swift have to match.
+      - name: Run EmbeddedTests without Embedded Swift
+        run: swift run --package-path EmbeddedTests

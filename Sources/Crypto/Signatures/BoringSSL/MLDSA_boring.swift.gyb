@@ -19,12 +19,16 @@
 #if canImport(CryptoKit)
 @_exported import CryptoKit
 #else
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
 #endif
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -160,8 +164,7 @@ extension MLDSA${parameter_set} {
                 var signature = Data(repeating: 0, count: MLDSA${parameter_set}.signatureByteCount)
 
                 let rc: CInt = signature.withUnsafeMutableBytes { signaturePtr in
-                    let bytes: ContiguousBytes = data.regions.count == 1 ? data.regions.first! : Array(data)
-                    return bytes.withUnsafeBytes { dataPtr in
+                    data.withContiguousBytes { dataPtr in
                         context.withUnsafeBytes { contextPtr in
                             MLDSA${parameter_set}_sign(
                                 signaturePtr.baseAddress,
@@ -260,11 +263,7 @@ extension MLDSA${parameter_set} {
 
                 self.key = .init()
 
-                let bytes: ContiguousBytes =
-                    rawRepresentation.regions.count == 1
-                    ? rawRepresentation.regions.first!
-                    : Array(rawRepresentation)
-                try bytes.withUnsafeBytes { rawBuffer in
+                try rawRepresentation.withContiguousBytes { rawBuffer in
                     try rawBuffer.withMemoryRebound(to: UInt8.self) { buffer in
                         var cbs = CBS(data: buffer.baseAddress, len: buffer.count)
                         guard MLDSA${parameter_set}_parse_public_key(&self.key, &cbs) == 1 else {
@@ -297,11 +296,8 @@ extension MLDSA${parameter_set} {
                 for data: D,
                 context: C?
             ) -> Bool {
-                let signatureBytes: ContiguousBytes =
-                    signature.regions.count == 1 ? signature.regions.first! : Array(signature)
-                return signatureBytes.withUnsafeBytes { signaturePtr in
-                    let dataBytes: ContiguousBytes = data.regions.count == 1 ? data.regions.first! : Array(data)
-                    let rc: CInt = dataBytes.withUnsafeBytes { dataPtr in
+                signature.withContiguousBytes { signaturePtr in
+                    let rc: CInt = data.withContiguousBytes { dataPtr in
                         context.withUnsafeBytes { contextPtr in
                             MLDSA${parameter_set}_verify(
                                 &self.key,

@@ -13,7 +13,9 @@
 //===----------------------------------------------------------------------===//
 
 import Crypto
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -33,8 +35,9 @@ extension AES {
             using key: SymmetricKey,
             iv: AES._CFB.IV
         ) throws -> Data {
-            let bytes: ContiguousBytes = plaintext.regions.count == 1 ? plaintext.regions.first! : Array(plaintext)
-            return try AESCFBImpl.encryptOrDecrypt(.encrypt, bytes, using: key, iv: iv)
+            try plaintext.withContiguousBytes { bytes in
+                try AESCFBImpl.encryptOrDecrypt(.encrypt, bytes, using: key, iv: iv)
+            }
         }
 
         @inlinable
@@ -43,8 +46,9 @@ extension AES {
             using key: SymmetricKey,
             iv: AES._CFB.IV
         ) throws -> Data {
-            let bytes: ContiguousBytes = ciphertext.regions.count == 1 ? ciphertext.regions.first! : Array(ciphertext)
-            return try AESCFBImpl.encryptOrDecrypt(.decrypt, bytes, using: key, iv: iv)
+            try ciphertext.withContiguousBytes { bytes in
+                try AESCFBImpl.encryptOrDecrypt(.decrypt, bytes, using: key, iv: iv)
+            }
         }
     }
 }

@@ -16,7 +16,9 @@
 @_exported import CryptoKit
 #else
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -72,7 +74,7 @@ extension ASN1 {
 
         #if hasFeature(Embedded)
         func withUnsafeBytes<R, E: Error>(_ body: (UnsafeRawBufferPointer) throws(E) -> R) throws(E) -> R {
-            return try self.bytes.withUnsafeBytes(body)
+            return try self.bytes.span.withUnsafeBytes(body)
         }
         #else
         func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
@@ -115,7 +117,7 @@ extension ASN1 {
 
         #if hasFeature(Embedded)
         func withUnsafeBytes<R, E: Error>(_ body: (UnsafeRawBufferPointer) throws(E) -> R) throws(E) -> R {
-            return try self.bytes.withUnsafeBytes(body)
+            return try self.bytes.span.withUnsafeBytes(body)
         }
         #else
         func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
@@ -158,7 +160,7 @@ extension ASN1 {
 
         #if hasFeature(Embedded)
         func withUnsafeBytes<R, E: Error>(_ body: (UnsafeRawBufferPointer) throws(E) -> R) throws(E) -> R {
-            return try self.bytes.withUnsafeBytes(body)
+            return try self.bytes.span.withUnsafeBytes(body)
         }
         #else
         func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
@@ -201,7 +203,7 @@ extension ASN1 {
 
         #if hasFeature(Embedded)
         func withUnsafeBytes<R, E: Error>(_ body: (UnsafeRawBufferPointer) throws(E) -> R) throws(E) -> R {
-            return try self.bytes.withUnsafeBytes(body)
+            return try self.bytes.span.withUnsafeBytes(body)
         }
         #else
         func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
@@ -244,7 +246,7 @@ extension ASN1 {
 
         #if hasFeature(Embedded)
         func withUnsafeBytes<R, E: Error>(_ body: (UnsafeRawBufferPointer) throws(E) -> R) throws(E) -> R {
-            return try self.bytes.withUnsafeBytes(body)
+            return try self.bytes.span.withUnsafeBytes(body)
         }
         #else
         func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {

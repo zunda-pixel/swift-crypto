@@ -12,7 +12,10 @@
 //
 //===----------------------------------------------------------------------===//
 import Crypto
-#if canImport(FoundationEssentials)
+import CryptoBoringWrapper
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -47,18 +50,18 @@ extension ARC {
         let pointByteCount: Int
 
         init(_ h2g: H2G.Type) {
-            switch h2g.self {
-            case is HashToCurveImpl<P256>.Type:
+            switch h2g.curveName {
+            case .p256:
                 self.suiteID = 3
                 self.domain = "ARCV1-P256"
                 self.scalarByteCount = P256.orderByteCount
                 self.pointByteCount = P256.compressedx962PointByteCount
-            case is HashToCurveImpl<P384>.Type:
+            case .p384:
                 self.suiteID = 4
                 self.domain = "ARCV1-P384"
                 self.scalarByteCount = P384.orderByteCount
                 self.pointByteCount = P384.compressedx962PointByteCount
-            default:
+            case .p521:
                 fatalError("Anonymous Rate-Limited Credentials (ARC) only support corecrypto H2G.")
             }
         }

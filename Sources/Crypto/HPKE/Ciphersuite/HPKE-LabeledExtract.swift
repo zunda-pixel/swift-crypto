@@ -16,7 +16,9 @@
 @_exported import CryptoKit
 #else
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -28,23 +30,25 @@ private let eaePRKLabel = Data("eae_prk".utf8)
 private let sharedSecretLabel = Data("shared_secret".utf8)
 
 extension Data {
-    internal init(unsafeFromContiguousBytes cb: ContiguousBytes) {
+    internal init(unsafeFromContiguousBytes cb: some ContiguousBytes) {
         self = cb.withUnsafeBytes { return Data($0) }
     }
 }
 
-internal func ExtractAndExpand(zz: ContiguousBytes, kemContext: Data, suiteID: Data, kem: HPKE.KEM, kdf: HPKE.KDF) -> SymmetricKey {
+internal func ExtractAndExpand(zz: some ContiguousBytes, kemContext: Data, suiteID: Data, kem: HPKE.KEM, kdf: HPKE.KDF) -> SymmetricKey {
     let eaePrk = LabeledExtract(salt: Data(), label: eaePRKLabel, ikm: zz, suiteID: suiteID, kdf: kdf)
     
     return LabeledExpand(prk: eaePrk, label: sharedSecretLabel,
                          info: kemContext, outputByteCount: kem.nSecret, suiteID: suiteID, kdf: kdf)
 }
 
-internal func LabeledExtract(salt: Data?, label: Data, ikm: ContiguousBytes?, suiteID: Data, kdf: HPKE.KDF) -> SymmetricKey {
+internal func LabeledExtract(salt: Data?, label: Data, ikm: (some ContiguousBytes)?, suiteID: Data, kdf: HPKE.KDF) -> SymmetricKey {
     var labeled_ikm = protocolLabel
     labeled_ikm.append(suiteID)
     labeled_ikm.append(label)
-    ikm.map { labeled_ikm.append(Data(unsafeFromContiguousBytes: $0)) }
+    if let ikm {
+        labeled_ikm.append(Data(unsafeFromContiguousBytes: ikm))
+    }
     return kdf.extract(salt: salt ?? Data(), ikm: SymmetricKey(data: labeled_ikm))
 }
 
@@ -57,7 +61,7 @@ internal func LabeledExpand<Info: DataProtocol>(prk: SymmetricKey, label: Data, 
     return kdf.expand(prk: prk, info: labeled_info, outputByteCount: Int(outputByteCount))
 }
 
-internal func NonSecretOutputLabeledExtract(salt: Data?, label: Data, ikm: ContiguousBytes?, suiteID: Data, kdf: HPKE.KDF) -> Data {
+internal func NonSecretOutputLabeledExtract(salt: Data?, label: Data, ikm: (some ContiguousBytes)?, suiteID: Data, kdf: HPKE.KDF) -> Data {
     return Data(unsafeFromContiguousBytes: LabeledExtract(salt: salt, label: label, ikm: ikm, suiteID: suiteID, kdf: kdf))
 }
 

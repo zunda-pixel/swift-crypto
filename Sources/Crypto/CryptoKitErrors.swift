@@ -77,38 +77,13 @@ enum RSAPSSSPKIErrors: Error {
     case invalidSaltLength
 }
 
-#if hasFeature(Embedded)
-public struct RSAPSSSPKIError: Error {
-    internal var error: RSAPSSSPKIErrors
-}
-#else
 struct RSAPSSSPKIError: Error {
     internal var error: RSAPSSSPKIErrors
 }
-#endif
 
-#if hasFeature(Embedded)
-@nonexhaustive
-public enum CryptoKitMetaError: Error {
-    case cryptoKitError(underlyingError: CryptoKitError)
-    case asn1Error(underlyingError: CryptoKitASN1Error)
-    case rsapssspkiError(underlyingError: RSAPSSSPKIError)
-}
-
-internal func error(_ error: CryptoKitError) -> CryptoKitMetaError {
-    .cryptoKitError(underlyingError: error)
-}
-internal func error(_ error: CryptoKitASN1Error) -> CryptoKitMetaError {
-    .asn1Error(underlyingError: error)
-}
-internal func error(_ error: RSAPSSSPKIErrors) -> CryptoKitMetaError {
-    .rsapssspkiError(underlyingError: RSAPSSSPKIError(error: error))
-}
-#else
 public typealias CryptoKitMetaError = any Error
 internal func error(_ error: CryptoKitError) -> CryptoKitError { error }
 internal func error(_ error: CryptoKitASN1Error) -> CryptoKitASN1Error { error }
 internal func error(_ error: RSAPSSSPKIErrors) -> RSAPSSSPKIErrors { error }
-#endif
 
 #endif

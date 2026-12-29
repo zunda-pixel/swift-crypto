@@ -12,11 +12,14 @@
 //
 //===----------------------------------------------------------------------===//
 import Crypto
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
 #endif
+import CryptoBoringWrapper
 
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 typealias SupportedCurveDetailsImpl = OpenSSLSupportedNISTCurve
@@ -42,6 +45,8 @@ protocol Group {
 protocol HashToGroup {
     associatedtype H: HashFunction
     associatedtype G: Group where G.Element: OPRFGroupElement
+
+    static var curveName: BoringSSLEllipticCurveGroup.CurveName { get }
 
     static func hashToScalar(_ data: Data, domainSeparationString: Data) throws -> G.Scalar
     static func hashToGroup(_ data: Data, domainSeparationString: Data) -> G.Element

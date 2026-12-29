@@ -16,7 +16,9 @@
 @_exported import CryptoKit
 #else
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -27,7 +29,7 @@ private let suiteIDLabel = Data("KEM".utf8)
 
 extension HPKE {
     struct KexUtils {
-        static func ExtractAndExpand(dh: ContiguousBytes, enc: Data,
+        static func ExtractAndExpand(dh: some ContiguousBytes, enc: Data,
                                      pkRm: Data, pkSm: Data? = nil, kem: HPKE.KEM, kdf: HPKE.KDF) -> SymmetricKey {
             var suiteID = suiteIDLabel
             suiteID.append(kem.identifier)

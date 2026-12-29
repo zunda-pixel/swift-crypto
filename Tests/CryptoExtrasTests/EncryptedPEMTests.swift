@@ -16,6 +16,47 @@ import CryptoExtras
 import XCTest
 
 final class EncryptedPEMTests: XCTestCase {
+    func testPassphraseThatIsNotASCII() {
+        let encryptedPrivateKey = """
+            -----BEGIN ENCRYPTED PRIVATE KEY-----
+            MIIFNTBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQwHvebj1QLxBAGXkv
+            MdBYyQICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEJcKM3qk5BaUqCm0
+            OUe3pdwEggTQPUVSkHEFxzx84qrMB2mjlKsACVMFi1mEEyBPxQ0HBbchzNlk7K+y
+            KxFfON1gQEvSOEwfCH1EAcaZeCwLDhEGffhkSxqlnbEWrjENQ4Zr70dmqdalbBDQ
+            +7czf88F5PDcOYcX2wklJb8xFWmkAXr1fncWkBQYi5HDrgNgDcoX2HQErHtFEpmi
+            aPTw8cvPYv/6Ic2433VXq8RZcOaz2QtXBwBxWPEi6LOv2mtGPGvZeWapWfKr1qqW
+            gw5dObxJcwiv81D35gjCB/q7qHkJ/3yEneZpcmlHk3PIP33f0fS/IxAMgjbXiocE
+            TSiw4U6CvGhyo8LivV95wzwse4R8rdUqjoVdAFvP8aJcxlvjMkjKcYW+FdktTvRh
+            jctLOvflWf+e6B1VkLpQFd5IdG8oobvnYbXMMIckY9gMox0kCKkJvystWOermjF2
+            HHu8SZopoChvfovZVIUXFhHbXGJeu55rhxkip1EBbchNvI9aDxDjqSkiQUTzj1jQ
+            EszMB/7OlUcOku/WncjHo7USic6+9urjCFu8fw2soiJ8qAPyovRnFIva+rWXdyLB
+            Hx7wlhDvpUmSWESms7fzAbAlXMQKoe33CMYDcRsnITQUjyLCc/DN/9FHdQVnUGjx
+            b48ZMJHU+lldT3ub4W/+Wl+X/IvzhNaoPKZuCjWOsPcyRrA60wA2LOUTzRpHQnyq
+            REtpr/l3xsVeMhyN8SAmqGl7jwVFrQSb0+jJio606Edt2r3FoGPD+e3/kkKuwwLF
+            EbDihmoI+CRDPD61bDiHyfk0K6NicAEL4uIMpoEOU/ykQj8+/B0eOqhLLHvF/Say
+            AJpHWb3Fd3dk/PRkdWRYsfBq4pz9fxXppk/GN88RTrSkPi/ja13KuwDo6CB8nmcF
+            S5Ndyam5r4vBv1GHOWC1/w81hAVOHMa99exNuqxnsFeW/qkQo0GODMl2qvtRJ5L0
+            injhuGfJVDxN+XssaQy2OdKJA8j5bVvjrOE75Gkb+kpm6KmucFc8oLmphr0vIp32
+            i14A1FriNsXi4Y0KAdw/xdMx8x9snLpfTndJLLXQqjZrQ6NOrL2+j5q18oTwMRN1
+            CmXI1RZtfROX6O06jFLZcNqFS4lM7t+uK2L8Fh1j1d0pnOBcLlWe/nZZoIN5JYi8
+            axgEfhtTgJzEPYJed9wdC4vq8sI2U8ATESvHfzh/r895fbyG8sPreaZJhkgsBfhU
+            6F2valReEk88rgjLuk3ScqVcnhevXi0AzjUS+HJWhMtqT4A/xJ5OkL4WAHq8gaSh
+            jZRfzjP2uwLilDFM+cmRRLGa6fjp4RhRWv6B1UnA9as/ZIrAkL1iKBmyiDL3DoHp
+            fc+lWVbLjxTCvjC4CgnRz7WiziRXQTqBuVHQKfzUddC36FtJIPFZ9FXi+kwPJNKl
+            TSE4eOZ+yFblBa8buYxuAIN/navi+h53LbLN96OdF9VmoOJWHQ2gKt0oDmdgTRpX
+            4SnMYQBP48a8JfL7LGTqAHJ46emrk83T2WClutU0utJnxPk3uXr8jZvBLC4hbCTC
+            M2oaqdi0/xQ46g4ogkgGyI2TK1codDHGEOf7Gp16wV6yG6h6LgcL0qHkSX/0WKOx
+            h36VSX2KH7KaKf3UOAUVMvGc50SrrqldR488Izbd5LZMlB1uiRYrJ0k=
+            -----END ENCRYPTED PRIVATE KEY-----
+            """
+
+        XCTAssertNoThrow(
+            try _RSA.Signing.PrivateKey(encryptedPEMRepresentation: encryptedPrivateKey) { passphraseSetter in
+                passphraseSetter("пароль".utf8)
+            }
+        )
+    }
+
     func testPBES2WithAES128EncryptedKeyInit() {
         let pbes2WithAES128EncryptedPrivateKey = """
             -----BEGIN ENCRYPTED PRIVATE KEY-----

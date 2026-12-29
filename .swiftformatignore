@@ -1,3 +1,4 @@
+EmbeddedTests/Sources/EmbeddedTests/Fixture.swift
 Package.swift
 Sources/Crypto/AEADs/AES/GCM/AES-GCM.swift
 Sources/Crypto/AEADs/ChachaPoly/ChaChaPoly.swift

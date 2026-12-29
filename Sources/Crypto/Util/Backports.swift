@@ -12,26 +12,18 @@
 //
 //===----------------------------------------------------------------------===//
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
 #endif
 
-#if compiler(<6.4)
-@available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, visionOS 1.0, *)
+#if hasFeature(Embedded)
 extension ContiguousBytes {
-    func withBytes<R>(_ body: (RawSpan) throws -> R) rethrows -> R {
-        try withUnsafeBytes { try body(RawSpan(_unsafeBytes: $0)) }
-    }
-}
-
-@available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, visionOS 1.0, *)
-extension MutableRawSpan {
-    subscript(_ byteOffset: Int) -> UInt8 {
-        get { unsafeLoad(fromByteOffset: byteOffset, as: UInt8.self) }
-        @_lifetime(self: copy self)
-        set { storeBytes(of: newValue, toByteOffset: byteOffset, as: UInt8.self) }
+    func withBytes<R, E: Error>(_ body: (RawSpan) throws(E) -> R) throws(E) -> R {
+        try withUnsafeBytes { (buffer) throws(E) -> R in try body(RawSpan(_unsafeBytes: buffer)) }
     }
 }
 #endif

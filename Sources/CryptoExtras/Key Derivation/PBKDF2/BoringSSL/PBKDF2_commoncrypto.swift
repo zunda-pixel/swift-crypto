@@ -13,7 +13,9 @@
 //===----------------------------------------------------------------------===//
 import Crypto
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -75,7 +77,7 @@ internal struct CommonCryptoPBKDF2 {
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension KDF.Insecure.PBKDF2.HashFunction {
     var ccHash: CCPBKDFAlgorithm {
-        switch self {
+        switch self.algorithm {
         case .insecureMD5:
             return CCPBKDFAlgorithm(kCCHmacAlgMD5)
         case .insecureSHA1:
@@ -88,8 +90,6 @@ extension KDF.Insecure.PBKDF2.HashFunction {
             return CCPBKDFAlgorithm(kCCPRFHmacAlgSHA384)
         case .sha512:
             return CCPBKDFAlgorithm(kCCPRFHmacAlgSHA512)
-        default:
-            preconditionFailure("Unsupported hash function: \(self.rawValue)")
         }
     }
 }

@@ -11,7 +11,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -199,6 +201,8 @@ extension Proof {
     }
 }
 
+// No public API leads here yet, and Embedded Swift has no `Codable`.
+#if !hasFeature(Embedded)
 // Serialize a ARC credential, to save and restore client state.
 // This will only be called client-side, and never be sent over the wire.
 @available(macOS 10.15, iOS 13.2, tvOS 13.2, watchOS 6.1, macCatalyst 13.2, visionOS 1.2, *)
@@ -270,3 +274,4 @@ extension ARC.PresentationState {
         return ARC.PresentationState(state: state)
     }
 }
+#endif  // !hasFeature(Embedded)

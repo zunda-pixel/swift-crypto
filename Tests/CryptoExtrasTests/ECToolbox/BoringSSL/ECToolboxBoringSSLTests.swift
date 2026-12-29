@@ -29,6 +29,8 @@ import Crypto
 @testable import CryptoExtras
 #endif
 
+// XCTest cannot wait for expectations on WASI, which has no threads by default.
+#if !os(WASI)
 final class ECToolboxBoringSSLTests: XCTestCase {
     func testThreadLocalFFAC() async {
         await testThreadLocalFFAC(P256.self)
@@ -108,3 +110,4 @@ final class LockedBox<Value: Sendable>: @unchecked Sendable {
         return try body(&self.value)
     }
 }
+#endif

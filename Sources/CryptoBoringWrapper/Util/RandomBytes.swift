@@ -20,7 +20,7 @@ extension UnsafeMutableRawBufferPointer {
             return
         }
 
-        #if canImport(Darwin) || os(Linux) || os(Android) || os(Windows) || os(FreeBSD) || os(OpenBSD)
+        #if canImport(Darwin) || os(Linux) || os(Android) || os(Windows) || os(FreeBSD) || os(OpenBSD) || os(WASI) || hasFeature(Embedded)
         var rng = SystemRandomNumberGenerator()
         precondition(count <= self.count)
 

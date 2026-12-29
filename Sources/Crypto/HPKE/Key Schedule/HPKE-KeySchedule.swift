@@ -16,7 +16,9 @@
 @_exported import CryptoKit
 #else
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -54,7 +56,7 @@ extension HPKE {
             }
         }
         
-        init(mode: HPKE.Mode, sharedSecret: ContiguousBytes, info: Data, psk: SymmetricKey?, pskID: Data?, ciphersuite: Ciphersuite) throws {
+        init(mode: HPKE.Mode, sharedSecret: some ContiguousBytes, info: Data, psk: SymmetricKey?, pskID: Data?, ciphersuite: Ciphersuite) throws {
             try HPKE.KeySchedule.verifyPSKInputs(mode: mode, psk: psk, pskID: pskID)
             
             let pskIDHash = NonSecretOutputLabeledExtract(salt: nil,

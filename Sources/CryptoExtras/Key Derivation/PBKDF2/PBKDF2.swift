@@ -12,7 +12,9 @@
 //
 //===----------------------------------------------------------------------===//
 import Crypto
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -64,17 +66,26 @@ extension KDF.Insecure {
         }
         
         public struct HashFunction: Equatable, Hashable, Sendable {
-            let rawValue: String
-            
-            public static let insecureMD5 = HashFunction(rawValue: "insecure_md5")
-            public static let insecureSHA1 = HashFunction(rawValue: "insecure_sha1")
-            public static let insecureSHA224 = HashFunction(rawValue: "insecure_sha224")
-            public static let sha256 = HashFunction(rawValue: "sha256")
-            public static let sha384 = HashFunction(rawValue: "sha384")
-            public static let sha512 = HashFunction(rawValue: "sha512")
-            
-            init(rawValue: String) {
-                self.rawValue = rawValue
+            enum Algorithm {
+                case insecureMD5
+                case insecureSHA1
+                case insecureSHA224
+                case sha256
+                case sha384
+                case sha512
+            }
+
+            let algorithm: Algorithm
+
+            public static let insecureMD5 = HashFunction(algorithm: .insecureMD5)
+            public static let insecureSHA1 = HashFunction(algorithm: .insecureSHA1)
+            public static let insecureSHA224 = HashFunction(algorithm: .insecureSHA224)
+            public static let sha256 = HashFunction(algorithm: .sha256)
+            public static let sha384 = HashFunction(algorithm: .sha384)
+            public static let sha512 = HashFunction(algorithm: .sha512)
+
+            private init(algorithm: Algorithm) {
+                self.algorithm = algorithm
             }
         }
     }

@@ -13,14 +13,18 @@
 //===----------------------------------------------------------------------===//
 import Crypto
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
 #endif
 
 #if !canImport(CommonCrypto)
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
@@ -48,11 +52,8 @@ internal struct BoringSSLPBKDF2 {
         defer { derivedKeyData.withUnsafeMutableBytes { $0.zeroize() } }
 
         let rc = derivedKeyData.withUnsafeMutableBytes { derivedKeyBytes -> Int32 in
-            let saltBytes: ContiguousBytes = salt.regions.count == 1 ? salt.regions.first! : Array(salt)
-            return saltBytes.withUnsafeBytes { saltBytes -> Int32 in
-                let passwordBytes: ContiguousBytes =
-                    password.regions.count == 1 ? password.regions.first! : Array(password)
-                return passwordBytes.withUnsafeBytes { passwordBytes -> Int32 in
+            salt.withContiguousBytes { saltBytes -> Int32 in
+                password.withContiguousBytes { passwordBytes -> Int32 in
                     PKCS5_PBKDF2_HMAC(
                         passwordBytes.baseAddress!,
                         passwordBytes.count,
@@ -78,7 +79,7 @@ internal struct BoringSSLPBKDF2 {
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension KDF.Insecure.PBKDF2.HashFunction {
     var digest: OpaquePointer {
-        switch self {
+        switch self.algorithm {
         case .insecureMD5:
             return EVP_md5()
         case .insecureSHA1:
@@ -91,8 +92,6 @@ extension KDF.Insecure.PBKDF2.HashFunction {
             return EVP_sha384()
         case .sha512:
             return EVP_sha512()
-        default:
-            preconditionFailure("Unsupported hash function: \(self.rawValue)")
         }
     }
 }

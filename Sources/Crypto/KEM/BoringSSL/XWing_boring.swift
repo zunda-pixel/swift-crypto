@@ -15,12 +15,16 @@
 #if canImport(CryptoKit)
 @_exported import CryptoKit
 #else
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
 #endif
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -176,10 +180,7 @@ extension OpenSSLXWingPrivateKeyImpl {
         init<D: DataProtocol>(seedRepresentation: D, publicKeyHash: SHA3_256Digest?) throws {
             self.privateKey = .init()
 
-            let seedRepresentation: ContiguousBytes =
-                seedRepresentation.regions.count == 1 ? seedRepresentation.regions.first! : Array(seedRepresentation)
-
-            try seedRepresentation.withUnsafeBytes { privateKeyBytes in
+            try seedRepresentation.withContiguousBytes { privateKeyBytes in
                 guard privateKeyBytes.count == Int(XWING_PRIVATE_KEY_BYTES) else {
                     throw CryptoKitError.incorrectKeySize
                 }

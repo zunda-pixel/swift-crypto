@@ -19,12 +19,16 @@
 #if canImport(CryptoKit)
 @_exported import CryptoKit
 #else
-#if hasFeature(SourceWarningControl)
+#if hasFeature(Embedded)
+import CCryptoBoringSSL
+#elseif hasFeature(SourceWarningControl)
 @diagnose(ImplementationOnlyDeprecated, as: ignored) @_implementationOnly import CCryptoBoringSSL
 #else
 @_implementationOnly import CCryptoBoringSSL
 #endif
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -152,11 +156,7 @@ extension MLKEM768 {
                 return try SymmetricKey(unsafeUninitializedCapacity: MLKEM.sharedSecretByteCount) {
                     symmetricKeyDataPtr,
                     count in
-                    let bytes: ContiguousBytes =
-                        encapsulated.regions.count == 1
-                        ? encapsulated.regions.first!
-                        : Array(encapsulated)
-                    let rc: CInt = bytes.withUnsafeBytes { encapsulatedPtr in
+                    let rc: CInt = encapsulated.withContiguousBytes { encapsulatedPtr in
                         MLKEM768_decap(
                             symmetricKeyDataPtr.baseAddress,
                             encapsulatedPtr.baseAddress,
@@ -230,11 +230,7 @@ extension MLKEM768 {
 
                 self.key = .init()
 
-                let bytes: ContiguousBytes =
-                    rawRepresentation.regions.count == 1
-                    ? rawRepresentation.regions.first!
-                    : Array(rawRepresentation)
-                try bytes.withUnsafeBytes { rawBuffer in
+                try rawRepresentation.withContiguousBytes { rawBuffer in
                     try rawBuffer.withMemoryRebound(to: UInt8.self) { buffer in
                         var cbs = CBS(data: buffer.baseAddress, len: buffer.count)
                         guard MLKEM768_parse_public_key(&self.key, &cbs) == 1 else {
@@ -419,11 +415,7 @@ extension MLKEM1024 {
                 return try SymmetricKey(unsafeUninitializedCapacity: MLKEM.sharedSecretByteCount) {
                     symmetricKeyDataPtr,
                     count in
-                    let bytes: ContiguousBytes =
-                        encapsulated.regions.count == 1
-                        ? encapsulated.regions.first!
-                        : Array(encapsulated)
-                    let rc: CInt = bytes.withUnsafeBytes { encapsulatedPtr in
+                    let rc: CInt = encapsulated.withContiguousBytes { encapsulatedPtr in
                         MLKEM1024_decap(
                             symmetricKeyDataPtr.baseAddress,
                             encapsulatedPtr.baseAddress,
@@ -497,11 +489,7 @@ extension MLKEM1024 {
 
                 self.key = .init()
 
-                let bytes: ContiguousBytes =
-                    rawRepresentation.regions.count == 1
-                    ? rawRepresentation.regions.first!
-                    : Array(rawRepresentation)
-                try bytes.withUnsafeBytes { rawBuffer in
+                try rawRepresentation.withContiguousBytes { rawBuffer in
                     try rawBuffer.withMemoryRebound(to: UInt8.self) { buffer in
                         var cbs = CBS(data: buffer.baseAddress, len: buffer.count)
                         guard MLKEM1024_parse_public_key(&self.key, &cbs) == 1 else {

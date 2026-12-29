@@ -15,7 +15,9 @@
 #if canImport(CryptoKit)
 @_exported import CryptoKit
 #else
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+public import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 public import FoundationEssentials
 #else
 public import Foundation
@@ -65,7 +67,7 @@ extension Curve25519 {
 
             #if hasFeature(Embedded)
             private func withUnsafeBytes<R, E: Error>(_ body: (UnsafeRawBufferPointer) throws(E) -> R) throws(E) -> R {
-                return try self.baseKey.keyBytes.withUnsafeBytes(body)
+                return try self.baseKey.keyBytes.span.withUnsafeBytes(body)
             }
             #else
             private func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {

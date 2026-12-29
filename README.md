@@ -1,6 +1,6 @@
 # Swift Crypto
 
-Swift Crypto is an open-source implementation of a substantial portion of the API of [Apple CryptoKit](https://developer.apple.com/documentation/cryptokit) suitable for use on Linux and ARM64 Windows platforms. It enables cross-platform or server applications with the advantages of CryptoKit.
+Swift Crypto is an open-source implementation of a substantial portion of the API of [Apple CryptoKit](https://developer.apple.com/documentation/cryptokit) suitable for use on Linux, ARM64 Windows and Wasm platforms. It enables cross-platform or server applications with the advantages of CryptoKit.
 
 ## Using Swift Crypto
 
@@ -21,6 +21,32 @@ Swift Crypto exposes the portions of the CryptoKit API that do not rely on speci
 The current features of Swift Crypto cover key exchange, key derivation, encryption and decryption, hashing, message authentication, and more.
 
 For specific API documentation, please see our documentation.
+
+## Wasm and Embedded Swift
+
+`Crypto` and `CryptoExtras` build with the [Swift SDKs for Wasm](https://www.swift.org/documentation/articles/wasm-getting-started.html), with and without threads, and with those for [Embedded Swift](https://docs.swift.org/embedded/documentation/embedded/). An SDK works only with the version of the compiler that it was built with:
+
+```bash
+swift build --target CryptoExtras --swift-sdk <version>_wasm
+swift build --target CryptoExtras --swift-sdk <version>_wasm-embedded
+```
+
+The API is the same in Embedded Swift, which has no Foundation. `import Crypto` also provides the types of Foundation that the API is made of: `Data`, `DataProtocol` and `ContiguousBytes`. These differ from the ones in Foundation:
+
+- `Data` always owns its bytes. Where Foundation's `Data` shares memory with a key that is cleared once it is no longer used, as for `rawRepresentation` of a private key, Embedded Swift returns a copy that is not cleared.
+- `ContiguousBytes.withUnsafeBytes(_:)` uses typed throws.
+- `Data(base64Encoded:)` rejects superfluous padding.
+
+The Swift 6.5 development snapshots crash on optimized Embedded Swift builds with debug information, as "invalid retained nodes" in the output shows. Add `-debug-info-format none` to `swift build` there. The snapshots of `main` are not affected.
+
+Descriptions do not contain names of types, as Embedded Swift has no reflection. Wasm is the only platform on which Embedded Swift is tested. Other ones need a C and C++ standard library that BoringSSL supports.
+
+`scripts/run-wasm-tests.sh` runs the tests in Wasm. `EmbeddedTests` holds a program that tests Embedded Swift, where XCTest does not run:
+
+```bash
+./scripts/run-wasm-tests.sh <version>_wasm
+swift build --package-path EmbeddedTests -c release --swift-sdk <version>_wasm-embedded
+```
 
 ## Implementation
 
@@ -109,7 +135,7 @@ If you believe you have identified a vulnerability in Swift Crypto, please [repo
 
 ### Swift versions
 
-The most recent versions of Swift Crypto support Swift 6.2 and newer. The minimum Swift version supported by Swift Crypto releases are detailed below:
+The `main` branch supports Swift 6.5 and newer. The minimum Swift version supported by Swift Crypto releases are detailed below:
 
 Swift Crypto        | Minimum Swift Version
 --------------------|----------------------
@@ -124,6 +150,7 @@ Swift Crypto        | Minimum Swift Version
 `4.0.0  ..< 4.4.0`  | 6.0
 `4.4.0  ..< 5.0.0`  | 6.1
 `5.0.0 ...`         | 6.2
+`main`              | 6.5
 
 ### Compatibility
 

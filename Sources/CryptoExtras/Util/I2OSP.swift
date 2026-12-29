@@ -11,20 +11,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
-#if canImport(FoundationEssentials)
-#if os(Windows)
-import ucrt
-#elseif canImport(Darwin)
-import Darwin
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(Android)
-import Android
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
+#if hasFeature(Embedded)
+import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
@@ -36,7 +25,7 @@ func I2OSP(value: Int, outputByteCount: Int) -> Data {
     precondition(value >= 0, "I2OSP requires a non-null value.")
 
     @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
-    let requiredBytes = Int(ceil(log2(Double(max(value, 1) + 1)) / 8))
+    let requiredBytes = (Int.bitWidth - max(value, 1).leadingZeroBitCount + 7) / 8
     precondition(outputByteCount >= requiredBytes)
 
     @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)

@@ -18,7 +18,9 @@
 typealias DigestImpl = OpenSSLDigestImpl
 typealias DigestImplSHA3 = XKCPDigestImpl
 
-#if canImport(FoundationEssentials)
+#if hasFeature(Embedded)
+public import CryptoEmbeddedFoundation
+#elseif canImport(FoundationEssentials)
 public import FoundationEssentials
 #else
 public import Foundation
